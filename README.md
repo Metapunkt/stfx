@@ -43,7 +43,6 @@ This repository is at an early stage.
 - **Kernel.** The baseline was copied unchanged from Synesyn's `stfx_core/kernel.py`.
 - **Spec.** The canon-aligned rewrite of white paper §3.1–3.3 is in `docs/spec/` as documentation. The kernel code has not been changed to match it.
 - **Mapper.** The STFX Mapper module has not been started.
-- **Pending.** `harness/`, `modules/mapper/` and the other docs come in with the seed pull request (#1).
 - **Licence.** Not yet chosen.
 
 ## Contributing

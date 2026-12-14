@@ -1,0 +1,688 @@
+{
+  "version": "stfx-trace/0.1",
+  "domain": "noughts-and-crosses",
+  "label": "six-move game -> seed -> X wins -> re-seed",
+  "seed": {
+    "board": ".../.../...",
+    "cells": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "starter": "X",
+    "name": "empty board, X starts"
+  },
+  "rules": {
+    "name": "memory",
+    "order": [
+      "R1",
+      "R2",
+      "R3",
+      "X3",
+      "X1",
+      "X2",
+      "X0"
+    ],
+    "rules": [
+      {
+        "id": "R1",
+        "name": "forward expansion",
+        "kind": "expansion",
+        "statement": "In a live board, each EMPTY cell holds the board after the player to move plays there."
+      },
+      {
+        "id": "R2",
+        "name": "re-seed",
+        "kind": "expansion",
+        "statement": "In a finished board (win or full), each MARKED cell holds a fresh empty game started by that mark."
+      },
+      {
+        "id": "R3",
+        "name": "remembrance",
+        "kind": "expansion",
+        "statement": "In a live board, each mark of the player who JUST MOVED holds the board as it was before that move."
+      },
+      {
+        "id": "X3",
+        "name": "remembrance only for last mover",
+        "kind": "exclusion",
+        "statement": "In a live board, a mark of the player who did NOT just move holds nothing (removing it would give a position that never occurred before the last move)."
+      },
+      {
+        "id": "X1",
+        "name": "occupied cell",
+        "kind": "exclusion",
+        "statement": "In a live board, an occupied cell cannot be played (illegal move); it holds nothing."
+      },
+      {
+        "id": "X2",
+        "name": "game finished",
+        "kind": "exclusion",
+        "statement": "In a finished board, no further move is allowed; the cell is ghosted."
+      },
+      {
+        "id": "X0",
+        "name": "fail-safe",
+        "kind": "exclusion",
+        "statement": "Any branch not licensed by a declared rule is excluded."
+      }
+    ]
+  },
+  "path": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    5,
+    4,
+    0
+  ],
+  "steps": [
+    {
+      "index": 0,
+      "board": ".../.../...",
+      "cells": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "starter": "X",
+      "state": "live",
+      "to_move": "X",
+      "chosen": {
+        "cell": 0,
+        "rule": "R1",
+        "child": {
+          "board": "X../.../...",
+          "cells": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "starter": "X"
+        }
+      },
+      "admitted_not_chosen": [
+        {
+          "cell": 1,
+          "rule": "R1"
+        },
+        {
+          "cell": 2,
+          "rule": "R1"
+        },
+        {
+          "cell": 3,
+          "rule": "R1"
+        },
+        {
+          "cell": 4,
+          "rule": "R1"
+        },
+        {
+          "cell": 5,
+          "rule": "R1"
+        },
+        {
+          "cell": 6,
+          "rule": "R1"
+        },
+        {
+          "cell": 7,
+          "rule": "R1"
+        },
+        {
+          "cell": 8,
+          "rule": "R1"
+        }
+      ],
+      "excluded": []
+    },
+    {
+      "index": 1,
+      "board": "X../.../...",
+      "cells": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "starter": "X",
+      "state": "live",
+      "to_move": "O",
+      "chosen": {
+        "cell": 1,
+        "rule": "R1",
+        "child": {
+          "board": "XO./.../...",
+          "cells": [
+            1,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "starter": "X"
+        }
+      },
+      "admitted_not_chosen": [
+        {
+          "cell": 0,
+          "rule": "R3"
+        },
+        {
+          "cell": 2,
+          "rule": "R1"
+        },
+        {
+          "cell": 3,
+          "rule": "R1"
+        },
+        {
+          "cell": 4,
+          "rule": "R1"
+        },
+        {
+          "cell": 5,
+          "rule": "R1"
+        },
+        {
+          "cell": 6,
+          "rule": "R1"
+        },
+        {
+          "cell": 7,
+          "rule": "R1"
+        },
+        {
+          "cell": 8,
+          "rule": "R1"
+        }
+      ],
+      "excluded": []
+    },
+    {
+      "index": 2,
+      "board": "XO./.../...",
+      "cells": [
+        1,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "starter": "X",
+      "state": "live",
+      "to_move": "X",
+      "chosen": {
+        "cell": 2,
+        "rule": "R1",
+        "child": {
+          "board": "XOX/.../...",
+          "cells": [
+            1,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "starter": "X"
+        }
+      },
+      "admitted_not_chosen": [
+        {
+          "cell": 1,
+          "rule": "R3"
+        },
+        {
+          "cell": 3,
+          "rule": "R1"
+        },
+        {
+          "cell": 4,
+          "rule": "R1"
+        },
+        {
+          "cell": 5,
+          "rule": "R1"
+        },
+        {
+          "cell": 6,
+          "rule": "R1"
+        },
+        {
+          "cell": 7,
+          "rule": "R1"
+        },
+        {
+          "cell": 8,
+          "rule": "R1"
+        }
+      ],
+      "excluded": [
+        {
+          "cell": 0,
+          "rule": "X3"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "board": "XOX/.../...",
+      "cells": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "starter": "X",
+      "state": "live",
+      "to_move": "O",
+      "chosen": {
+        "cell": 3,
+        "rule": "R1",
+        "child": {
+          "board": "XOX/O../...",
+          "cells": [
+            1,
+            2,
+            1,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "starter": "X"
+        }
+      },
+      "admitted_not_chosen": [
+        {
+          "cell": 0,
+          "rule": "R3"
+        },
+        {
+          "cell": 2,
+          "rule": "R3"
+        },
+        {
+          "cell": 4,
+          "rule": "R1"
+        },
+        {
+          "cell": 5,
+          "rule": "R1"
+        },
+        {
+          "cell": 6,
+          "rule": "R1"
+        },
+        {
+          "cell": 7,
+          "rule": "R1"
+        },
+        {
+          "cell": 8,
+          "rule": "R1"
+        }
+      ],
+      "excluded": [
+        {
+          "cell": 1,
+          "rule": "X3"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "board": "XOX/O../...",
+      "cells": [
+        1,
+        2,
+        1,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "starter": "X",
+      "state": "live",
+      "to_move": "X",
+      "chosen": {
+        "cell": 8,
+        "rule": "R1",
+        "child": {
+          "board": "XOX/O../..X",
+          "cells": [
+            1,
+            2,
+            1,
+            2,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "starter": "X"
+        }
+      },
+      "admitted_not_chosen": [
+        {
+          "cell": 1,
+          "rule": "R3"
+        },
+        {
+          "cell": 3,
+          "rule": "R3"
+        },
+        {
+          "cell": 4,
+          "rule": "R1"
+        },
+        {
+          "cell": 5,
+          "rule": "R1"
+        },
+        {
+          "cell": 6,
+          "rule": "R1"
+        },
+        {
+          "cell": 7,
+          "rule": "R1"
+        }
+      ],
+      "excluded": [
+        {
+          "cell": 0,
+          "rule": "X3"
+        },
+        {
+          "cell": 2,
+          "rule": "X3"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "board": "XOX/O../..X",
+      "cells": [
+        1,
+        2,
+        1,
+        2,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "starter": "X",
+      "state": "live",
+      "to_move": "O",
+      "chosen": {
+        "cell": 5,
+        "rule": "R1",
+        "child": {
+          "board": "XOX/O.O/..X",
+          "cells": [
+            1,
+            2,
+            1,
+            2,
+            0,
+            2,
+            0,
+            0,
+            1
+          ],
+          "starter": "X"
+        }
+      },
+      "admitted_not_chosen": [
+        {
+          "cell": 0,
+          "rule": "R3"
+        },
+        {
+          "cell": 2,
+          "rule": "R3"
+        },
+        {
+          "cell": 4,
+          "rule": "R1"
+        },
+        {
+          "cell": 6,
+          "rule": "R1"
+        },
+        {
+          "cell": 7,
+          "rule": "R1"
+        },
+        {
+          "cell": 8,
+          "rule": "R3"
+        }
+      ],
+      "excluded": [
+        {
+          "cell": 1,
+          "rule": "X3"
+        },
+        {
+          "cell": 3,
+          "rule": "X3"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "board": "XOX/O.O/..X",
+      "cells": [
+        1,
+        2,
+        1,
+        2,
+        0,
+        2,
+        0,
+        0,
+        1
+      ],
+      "starter": "X",
+      "state": "live",
+      "to_move": "X",
+      "chosen": {
+        "cell": 4,
+        "rule": "R1",
+        "child": {
+          "board": "XOX/OXO/..X",
+          "cells": [
+            1,
+            2,
+            1,
+            2,
+            1,
+            2,
+            0,
+            0,
+            1
+          ],
+          "starter": "X"
+        }
+      },
+      "admitted_not_chosen": [
+        {
+          "cell": 1,
+          "rule": "R3"
+        },
+        {
+          "cell": 3,
+          "rule": "R3"
+        },
+        {
+          "cell": 5,
+          "rule": "R3"
+        },
+        {
+          "cell": 6,
+          "rule": "R1"
+        },
+        {
+          "cell": 7,
+          "rule": "R1"
+        }
+      ],
+      "excluded": [
+        {
+          "cell": 0,
+          "rule": "X3"
+        },
+        {
+          "cell": 2,
+          "rule": "X3"
+        },
+        {
+          "cell": 8,
+          "rule": "X3"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "board": "XOX/OXO/..X",
+      "cells": [
+        1,
+        2,
+        1,
+        2,
+        1,
+        2,
+        0,
+        0,
+        1
+      ],
+      "starter": "X",
+      "state": "finished",
+      "to_move": null,
+      "chosen": {
+        "cell": 0,
+        "rule": "R2",
+        "child": {
+          "board": ".../.../...",
+          "cells": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "starter": "X"
+        }
+      },
+      "admitted_not_chosen": [
+        {
+          "cell": 1,
+          "rule": "R2"
+        },
+        {
+          "cell": 2,
+          "rule": "R2"
+        },
+        {
+          "cell": 3,
+          "rule": "R2"
+        },
+        {
+          "cell": 4,
+          "rule": "R2"
+        },
+        {
+          "cell": 5,
+          "rule": "R2"
+        },
+        {
+          "cell": 8,
+          "rule": "R2"
+        }
+      ],
+      "excluded": [
+        {
+          "cell": 6,
+          "rule": "X2"
+        },
+        {
+          "cell": 7,
+          "rule": "X2"
+        }
+      ]
+    }
+  ],
+  "result": {
+    "board": ".../.../...",
+    "cells": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "starter": "X",
+    "state": "live",
+    "win_line": null
+  }
+}

@@ -1,0 +1,26 @@
+== V1 (Ogbe,Oyeku,Iwori,Odi)
+ gen0 4x4: unique rows 4, with twin 4 (100%) | cols 2, twin 0 | density 0.500
+ gen1 16x16: unique rows 8, with twin 8 (100%) | cols 4, twin 0 | density 0.500
+   blocks = parent or complement: True
+ gen2 64x64: unique rows 16, with twin 16 (100%) | cols 8, twin 0 | density 0.500
+   blocks = parent or complement: True
+ gen3 256x256: unique rows 32, with twin 32 (100%) | cols 16, twin 0 | density 0.500
+   blocks = parent or complement: True
+== V2 (Irosun,Owonrin,Obara,Okanran)
+ gen0 4x4: unique rows 4, with twin 2 (50%) | cols 4, twin 2 | density 0.625
+ gen1 16x16: unique rows 14, with twin 10 (71%) | cols 14, twin 10 | density 0.531
+   blocks = parent or complement: True
+ gen2 64x64: unique rows 46, with twin 38 (83%) | cols 46, twin 38 | density 0.508
+   blocks = parent or complement: True
+ gen3 256x256: unique rows 146, with twin 130 (89%) | cols 146, twin 130 | density 0.502
+   blocks = parent or complement: True
+== V3 (Otura,Irete,Ose,Ofun)
+ gen0 4x4: unique rows 4, with twin 2 (50%) | cols 4, twin 2 | density 0.375
+ gen1 16x16: unique rows 14, with twin 10 (71%) | cols 14, twin 10 | density 0.531
+   blocks = parent or complement: True
+ gen2 64x64: unique rows 46, with twin 38 (83%) | cols 46, twin 38 | density 0.492
+   blocks = parent or complement: True
+ gen3 256x256: unique rows 146, with twin 130 (89%) | cols 146, twin 130 | density 0.502
+   blocks = parent or complement: True
+associative: True
+square route == linear route at 256: True
