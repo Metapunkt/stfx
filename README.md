@@ -2,8 +2,7 @@
 
 This repository is the canonical source of STFX. STFX was called **Artrhythmetic** until it was renamed in November 2026.
 
-**Credit.** STFX draws on **Moyo Okediji's *Artrithmetic***. Credit Okediji's Artrithmetic wherever STFX appears.
-
+**Credit.** STFX draws on **Moyo Okediji's *Artrithmetic***. 
 ## Canon
 
 The specification is the accompanying white paper to the Forward Remembrance thesis, **Appendix E**, with **E-A, E-B and E-C**: XNOR-Kronecker expansion with Ìbejì pairing.
