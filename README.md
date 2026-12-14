@@ -6,7 +6,7 @@ This repository is the canonical source of STFX. STFX was called **Artrhythmetic
 
 ## Canon
 
-The specification is the doctoral white paper, **Appendix E**, with **E-A, E-B and E-C**: XNOR-Kronecker expansion with Ìbejì pairing.
+The specification is the accompanying white paper to the Forward Remembrance thesis, **Appendix E**, with **E-A, E-B and E-C**: XNOR-Kronecker expansion with Ìbejì pairing.
 
 - **Where code and spec disagree, the spec wins.**
 - Test harnesses and archived material are never canon.
