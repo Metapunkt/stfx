@@ -5,7 +5,7 @@ STFX (Seed To Field Expansion, formerly Artrhythmetic) draws on Moyo Okediji's *
 This is the settled review policy for this repository.
 
 1. **Anyone can open a pull request.**
-2. **Nothing merges without Ayodele's go-ahead.** An agent relaying approval does not count. The go-ahead has to come from Ayodele himself.
+2. **Nothing merges without @arigbs's approval.** An agent relaying approval does not count. The approval has to come from @arigbs directly.
 3. **Synesyn pushes upstream only from its fork.** Changes that come from Synesyn arrive as pull requests from the fork, never as direct pushes.
 4. **Every module must pass conformance checks against Appendix E before it counts as canon.** Until it does, it is an extension and is labelled as one.
 

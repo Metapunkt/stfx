@@ -4,7 +4,7 @@
 
 This repository is the **canonical source of STFX**.
 
-**Status: seed pending review.** Almost everything here was added in one seed pull request for Ayodele Arigbabu's review. The reference engine (the kernel) is **not in this repository yet**; see below.
+**Status: seed pending review.** Almost everything here was added in one seed pull request for @arigbs's review. The reference engine (the kernel) is **not in this repository yet**; see below.
 
 ## Architecture: three layers
 
@@ -32,8 +32,8 @@ The canon is the **doctoral white paper plus Appendix E and its parts E-A, E-B a
 
 ## Contributing
 
-Anyone can open a pull request, and nothing merges without Ayodele's go-ahead. See `CONTRIBUTING.md` and `docs/REVIEW_POLICY.md`.
+Anyone can open a pull request, and nothing merges without @arigbs's approval. See `CONTRIBUTING.md` and `docs/REVIEW_POLICY.md`.
 
 ## License
 
-**To be decided by Ayodele.** There is deliberately no LICENSE file yet, so no license is granted for now.
+**To be decided by @arigbs.** There is deliberately no LICENSE file yet, so no license is granted for now.
