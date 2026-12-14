@@ -1,39 +1,51 @@
 # STFX: Seed To Field Expansion
 
-> **Credit.** STFX draws on **Moyo Okediji's *Artrithmetic***. Okediji's *Artrithmetic* must be credited wherever STFX appears: in READMEs, documents, module descriptions, talks and release notes. STFX was formerly called Artrhythmetic.
+This repository is the canonical source of STFX. STFX was called **Artrhythmetic** until it was renamed in November 2026.
 
-This repository is the **canonical source of STFX**.
+**Credit.** STFX draws on **Moyo Okediji's *Artrithmetic***. Credit Okediji's Artrithmetic wherever STFX appears.
 
-**Status: seed pending review.** Almost everything here was added in one seed pull request for @arigbs's review. The reference engine (the kernel) is **not in this repository yet**; see below.
+## Canon
 
-## Architecture: three layers
+The specification is the doctoral white paper, **Appendix E**, with **E-A, E-B and E-C**: XNOR-Kronecker expansion with Ìbejì pairing.
 
-1. **Notation and operator spec.** The written definition of the notation and of the operator: XNOR-Kronecker with Ìbejì pairing. This is the canon, and it lives in the doctoral white paper.
-2. **Reference compiler/interpreter.** A reference implementation that reads the notation and produces fields. *Not started in this repository.*
-3. **Kernel as the reference engine.** The engine that expands a seed into a field, which everything else imports. `kernel/` is reserved for it and holds only a placeholder. An XNOR-Kronecker kernel exists as product code inside Synesyn; it has not been copied here.
+- **Where code and spec disagree, the spec wins.**
+- Test harnesses and archived material are never canon.
 
-Modules, such as the STFX Mapper in `modules/mapper/`, import the kernel and never reimplement it. STFX is the kernel; a module is one thing built on it.
+## Three layers
 
-## Spec reference (canon)
+1. **Notation and operator spec.** This defines what a script means.
+2. **Reference compiler/interpreter.** This turns a script into kernel calls.
+3. **Kernel.** This is the reference engine, the expansion that every module uses.
 
-The canon is the **doctoral white paper plus Appendix E and its parts E-A, E-B and E-C**: XNOR-Kronecker with Ìbejì pairing. The notation is semiotic, visual computation, not arithmetic (Okediji's framing). If code and canon disagree, the canon wins.
+## Scripts and logs
 
-**Test harnesses are not canon.** That includes the noughts-and-crosses package in `harness/`, the cross-check runs in `docs/CROSS_CHECK_RESULTS.md` and the verification script in the archive.
+- **Scripts.** A `.stfx` script is a standalone artwork. It declares a seed, its rules and its fixed closure choices. Scripts use the single `.stfx` extension, with no double extensions.
+- **Logs.** Each run writes an append-only log alongside the script. The log is in JSON Lines (`.jsonl`) and its first entry fingerprints the script. A dedicated `.stfxl` format will be added only if a special need arises.
+- **Settings.** Polarity (the original field or its mirror) and direction (outward expansion) are independent settings.
 
 ## Layout
 
-| Path | What it is |
-| --- | --- |
-| `kernel/` | Placeholder for the kernel. No code yet. |
-| `modules/mapper/` | STFX Mapper: scaffold and README only. |
-| `harness/noughts-and-crosses/` | A test harness of the seed, rules, field, closure and trace cycle. Not canon, not XNOR-Kronecker. |
-| `docs/` | Language shape, review policy, uses, best descriptions and cross-check results. |
-| `archive/` | White paper source, handoff dossier and errata. Reference, not canon. |
+```
+kernel/           the kernel (reference engine)
+modules/
+  mapper/         STFX Mapper (imports the kernel, never reimplements it)
+harness/          noughts-and-crosses test harness (not canon)
+docs/             design docs and spec notes
+archive/          source material, for reference only (not canon)
+```
+
+The kernel sits at the top level, and each module has its own folder next to it. The living design doc is `docs/STFX_LANGUAGE_SHAPE.md`.
+
+## Status
+
+This repository is at an early stage.
+
+- **Kernel.** The baseline was copied unchanged from Synesyn's `stfx_core/kernel.py`.
+- **Spec.** The canon-aligned rewrite of white paper §3.1–3.3 is in `docs/spec/` as documentation. The kernel code has not been changed to match it.
+- **Mapper.** The STFX Mapper module has not been started.
+- **Licence.** Not yet chosen.
 
 ## Contributing
 
-Anyone can open a pull request, and nothing merges without @arigbs's approval. See `CONTRIBUTING.md` and `docs/REVIEW_POLICY.md`.
-
-## License
-
-**To be decided by @arigbs.** There is deliberately no LICENSE file yet, so no license is granted for now.
+- Anyone can open a pull request.
+- Nothing merges without @arigbs's approval.
