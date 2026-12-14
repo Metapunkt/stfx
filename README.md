@@ -49,4 +49,4 @@ This repository is at an early stage.
 ## Contributing
 
 - Anyone can open a pull request.
-- Nothing merges without Ayodele Arigbabu's go-ahead.
+- Nothing merges without @arigbs's approval.
