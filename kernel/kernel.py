@@ -48,7 +48,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, field as dc_field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, NamedTuple
 
 import numpy as np
 
@@ -509,6 +509,50 @@ IFA_ODU = Lexicon(
 # Self-test (known-answer against STFX seed-family invariants).
 # ===========================================================================
 
+# --- Read-only inward lineage -------------------------------------------------
+# A cell's address (r_0..r_d, c_0..c_d) names one seed entry per level. Reading
+# that chain is read-only "inward" access: nothing is materialised, and the
+# pm1 product of the chain is the cell value. Negating the seed (mirror)
+# leaves every address and every (r_t, c_t) pair unchanged and flips only the
+# signs, so polarity and lineage/direction are independent axes.
+
+class LineageEntry(NamedTuple):
+    """One level of a cell's lineage: address digits and the seed entry read there."""
+    level: int
+    row_digit: int
+    col_digit: int
+    entry: int
+
+
+def lineage_at_address(seed_matrix: Any, row_addr: Sequence[int], col_addr: Sequence[int],
+                       *, pm1: bool = False, mirror: bool = False) -> Tuple[LineageEntry, ...]:
+    """Per-level seed entries (s_0, ..., s_d) behind one field cell. Read-only, O(k).
+
+    Same address convention as cell_at_address (outermost digit first,
+    depth = k - 1). mirror=True reads the negated seed -S (bit complement).
+    With pm1=True the product of the entries equals
+    cell_at_address(seed, row_addr, col_addr, pm1=True), times (-1)**k when
+    mirrored.
+    """
+    bits = _as_bit_seed(seed_matrix)
+    if mirror:
+        bits = 1 - bits
+    s = bits.shape[0]
+    r, c = _check_addr(row_addr, s), _check_addr(col_addr, s)
+    if len(r) != len(c):
+        raise ValueError("row_addr and col_addr must have equal length")
+    vals = bits_to_pm1(bits) if pm1 else bits
+    return tuple(LineageEntry(t, rt, ct, int(vals[rt, ct])) for t, (rt, ct) in enumerate(zip(r, c)))
+
+
+def lineage_at(seed_matrix: Any, row: int, col: int, depth: int,
+               *, pm1: bool = False, mirror: bool = False) -> Tuple[LineageEntry, ...]:
+    """lineage_at_address for integer (row, col) at depth."""
+    s = _as_bit_seed(seed_matrix).shape[0]
+    return lineage_at_address(seed_matrix, index_to_address(row, depth, s),
+                              index_to_address(col, depth, s), pm1=pm1, mirror=mirror)
+
+
 if __name__ == "__main__":
     # (density, unique rows, complementary pairs, fully paired) at depth 3.
     expected = {
@@ -532,3 +576,4 @@ if __name__ == "__main__":
               f"pairs={s['complementary_pairs']:<4d} ratio={s['pairing_ratio']:.4f} "
               f"verified={s['complementarity_verified']!s:5s} {'OK' if ok else 'MISMATCH'}")
     print("ALL OK" if all_ok else "FAILURES PRESENT")
+
