@@ -281,6 +281,52 @@ def verify_log(
                             filename=filename,
                         )
                     )
+                if "modules" in decl:
+                    mods = decl["modules"]
+                    if not isinstance(mods, list):
+                        errors.append(
+                            StfxLogError(
+                                "'decl.modules' must be a list of module descriptors.",
+                                line=line_no,
+                                filename=filename,
+                            )
+                        )
+                    else:
+                        for m_idx, mod in enumerate(mods):
+                            if not isinstance(mod, dict):
+                                errors.append(
+                                    StfxLogError(
+                                        f"'decl.modules[{m_idx}]' must be an object.",
+                                        line=line_no,
+                                        filename=filename,
+                                    )
+                                )
+                                continue
+                            if not isinstance(mod.get("name"), str) or not mod["name"]:
+                                errors.append(
+                                    StfxLogError(
+                                        f"'decl.modules[{m_idx}].name' must be a non-empty string.",
+                                        line=line_no,
+                                        filename=filename,
+                                    )
+                                )
+                            ver = mod.get("version")
+                            if not isinstance(ver, int) or isinstance(ver, bool) or ver < 1:
+                                errors.append(
+                                    StfxLogError(
+                                        f"'decl.modules[{m_idx}].version' must be an integer >= 1.",
+                                        line=line_no,
+                                        filename=filename,
+                                    )
+                                )
+                            if "package_version" in mod and not isinstance(mod["package_version"], str):
+                                errors.append(
+                                    StfxLogError(
+                                        f"'decl.modules[{m_idx}].package_version' must be a string.",
+                                        line=line_no,
+                                        filename=filename,
+                                    )
+                                )
         else:
             if op not in _ENTRY_OPS:
                 errors.append(
@@ -337,7 +383,60 @@ def verify_log(
             elif op == "annotate":
                 if not isinstance(entry.get("note"), str):
                     errors.append(
-                        StfxLogError("Annotate entry requires string 'note'.", line=line_no, filename=filename)
+                        StfxLogError(
+                            "Annotate entry requires string 'note'.",
+                            line=line_no,
+                            filename=filename,
+                        )
+                    )
+            elif op == "realise":
+                if not isinstance(entry.get("module"), str) or not entry["module"]:
+                    errors.append(
+                        StfxLogError(
+                            "Realise entry requires non-empty string 'module'.",
+                            line=line_no,
+                            filename=filename,
+                        )
+                    )
+                if not isinstance(entry.get("operation"), str) or not entry["operation"]:
+                    errors.append(
+                        StfxLogError(
+                            "Realise entry requires non-empty string 'operation'.",
+                            line=line_no,
+                            filename=filename,
+                        )
+                    )
+                if not isinstance(entry.get("params"), dict):
+                    errors.append(
+                        StfxLogError(
+                            "Realise entry requires JSON object 'params'.",
+                            line=line_no,
+                            filename=filename,
+                        )
+                    )
+                if not _is_valid_hash(entry.get("input_sha256")):
+                    errors.append(
+                        StfxLogError(
+                            "Realise entry requires valid sha256 'input_sha256'.",
+                            line=line_no,
+                            filename=filename,
+                        )
+                    )
+                if not _is_valid_hash(entry.get("map_trace_sha256")):
+                    errors.append(
+                        StfxLogError(
+                            "Realise entry requires valid sha256 'map_trace_sha256'.",
+                            line=line_no,
+                            filename=filename,
+                        )
+                    )
+                if "output_sha256" in entry and not _is_valid_hash(entry.get("output_sha256")):
+                    errors.append(
+                        StfxLogError(
+                            "Realise entry 'output_sha256' must be a valid sha256 hash when present.",
+                            line=line_no,
+                            filename=filename,
+                        )
                     )
             elif op == "checkpoint":
                 if not _is_valid_hash(entry.get("covers_through")):
@@ -370,8 +469,15 @@ def build_genesis_entry(
     at: Optional[str] = None,
     stfx_log: str = "0.1",
     lineage: str = "main",
+    modules: Optional[Sequence[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """Build a verifiable seq=0 genesis entry for a .stfxl log."""
+    decl: Dict[str, Any] = {
+        "file": file,
+        "source": fingerprint_source(source_text),
+    }
+    if modules:
+        decl["modules"] = [dict(m) for m in modules]
     entry: Dict[str, Any] = {
         "stfx_log": stfx_log,
         "seq": 0,
@@ -379,10 +485,7 @@ def build_genesis_entry(
         "lineage": lineage,
         "at": at if at is not None else _default_timestamp(),
         "by": dict(by),
-        "decl": {
-            "file": file,
-            "source": fingerprint_source(source_text),
-        },
+        "decl": decl,
     }
     entry["id"] = compute_entry_id(entry)
     return entry
@@ -413,6 +516,43 @@ def build_close_entry(
     }
     if why is not None:
         entry["why"] = why
+    entry["id"] = compute_entry_id(entry)
+    return entry
+
+
+def build_realise_entry(
+    prev_entry: Dict[str, Any],
+    *,
+    module: str,
+    operation: str,
+    params: Dict[str, Any],
+    input_sha256: str,
+    map_trace_sha256: str,
+    by: Dict[str, Any],
+    output_sha256: Optional[str] = None,
+    at: Optional[str] = None,
+    stfx_log: str = "0.1",
+) -> Dict[str, Any]:
+    """Build a verifiable 'realise' entry for a module operation (never raw tensors)."""
+    prev_seq = prev_entry.get("seq")
+    prev_id = prev_entry.get("id")
+    if not isinstance(prev_seq, int) or not _is_valid_hash(prev_id):
+        raise StfxLogError("Previous log entry must have an integer 'seq' and valid sha256 'id'.")
+    entry: Dict[str, Any] = {
+        "stfx_log": stfx_log,
+        "seq": prev_seq + 1,
+        "op": "realise",
+        "prev": prev_id,
+        "at": at if at is not None else _default_timestamp(),
+        "by": dict(by),
+        "module": module,
+        "operation": operation,
+        "params": dict(params),
+        "input_sha256": input_sha256,
+        "map_trace_sha256": map_trace_sha256,
+    }
+    if output_sha256 is not None:
+        entry["output_sha256"] = output_sha256
     entry["id"] = compute_entry_id(entry)
     return entry
 

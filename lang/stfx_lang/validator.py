@@ -1,4 +1,4 @@
-"""Static semantic checker for STFX v0.1 scripts.
+"""Static semantic checker for STFX v0.1 / v0.2 scripts.
 
 Validates all static constraints from the v0.1 specification without
 materialising any field: seed dimensions, lexicon signatures and diacritic
@@ -9,6 +9,7 @@ address bounds for R×C seeds, and render palette completeness.
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Set, Tuple, Union
@@ -16,14 +17,18 @@ from typing import Dict, List, Optional, Sequence, Set, Tuple, Union
 from .ast import (
     AddrItem,
     AndTest,
+    ApplyDecl,
     CellTarget,
     ConstantTest,
     EveryDigitTest,
     ExpandExpr,
+    LatentDecl,
     LevelTest,
+    MaskDecl,
     MirrorExpr,
     NotTest,
     OrTest,
+    ReadDecl,
     RowTarget,
     RowTest,
     Script,
@@ -124,17 +129,37 @@ def check_script(script: Script, *, check_exclusions: bool = True) -> List[StfxV
         )
 
     # 1. Header version
-    if script.header.version != "0.1":
+    if script.header.version not in ("0.1", "0.2"):
         add_err(
-            f"Unsupported STFX version '{script.header.version}'; expected '0.1'.",
+            f"Unsupported STFX version '{script.header.version}'; expected '0.1' or '0.2'.",
             script.header.span,
         )
 
-    # 2. Lexicons
+    # 2. Lexicons and modules
     loaded_lexicons: List[Lexicon] = []
     lexicon_by_name: Dict[str, Lexicon] = {}
     seen_lex_refs: Set[str] = set()
+    loaded_modules: Set[str] = set()
     for use in script.uses:
+        if use.kind == "module":
+            if script.header.version == "0.1":
+                add_err(
+                    f"'use module {use.ref}' requires 'stfx 0.2' (not part of core v0.1).",
+                    use.span,
+                )
+                continue
+            if use.ref in loaded_modules:
+                add_err(f"Duplicate module import '{use.ref}'.", use.span)
+                continue
+            if use.ref != "mapper@1":
+                add_err(
+                    f"Unknown module '{use.ref}'; known modules: mapper@1.",
+                    use.span,
+                )
+                continue
+            loaded_modules.add(use.ref)
+            continue
+
         if use.ref in seen_lex_refs:
             add_err(f"Duplicate lexicon import '{use.ref}'.", use.span)
             continue
@@ -558,6 +583,114 @@ def check_script(script: Script, *, check_exclusions: bool = True) -> List[StfxV
                 f"Render palette for '{render.target}' must cover both 0 and 1 (missing: {missing_str}).",
                 render.span,
             )
+
+    # 10. Mapper statements (STFX v0.2, use module mapper@1)
+    if script.mapper_stmts:
+        if "mapper@1" not in loaded_modules:
+            add_err(
+                "Mapper statements ('latent', 'mask', 'apply', 'read') require 'use module mapper@1'.",
+                script.mapper_stmts[0].span,
+            )
+
+        sha256_re = re.compile(r"^sha256:[0-9a-fA-F]{64}$")
+        declared_latents: Set[str] = set()
+        declared_masks: Set[str] = set()
+
+        for stmt in script.mapper_stmts:
+            if isinstance(stmt, LatentDecl):
+                if stmt.name in declared_latents:
+                    add_err(f"Duplicate latent declaration '{stmt.name}'.", stmt.span)
+                else:
+                    declared_latents.add(stmt.name)
+                if not stmt.uri.strip():
+                    add_err(f"Latent '{stmt.name}' path/URI must be non-empty.", stmt.span)
+                if not sha256_re.match(stmt.sha256):
+                    add_err(
+                        f"Latent '{stmt.name}' has invalid SHA-256 hash {stmt.sha256!r}; "
+                        "expected 'sha256:' followed by exactly 64 hex digits.",
+                        stmt.span,
+                    )
+
+            elif isinstance(stmt, MaskDecl):
+                if stmt.name in declared_masks:
+                    add_err(f"Duplicate mask declaration '{stmt.name}'.", stmt.span)
+                else:
+                    declared_masks.add(stmt.name)
+                if stmt.field not in resolved_fields:
+                    add_err(
+                        f"Mask '{stmt.name}' references undeclared field '{stmt.field}'.",
+                        stmt.span,
+                    )
+                else:
+                    finfo = resolved_fields[stmt.field]
+                    if finfo.seed.rows_dim != finfo.seed.cols_dim:
+                        add_err(
+                            f"Mask '{stmt.name}': mask_from_field requires a square seed field, "
+                            f"but '{stmt.field}' has seed shape [{finfo.seed.rows_dim}, {finfo.seed.cols_dim}].",
+                            stmt.span,
+                        )
+                if stmt.resample not in ("exact", "block_repeat", "pool_sign"):
+                    add_err(
+                        f"Mask '{stmt.name}': unsupported resample mode {stmt.resample!r}; "
+                        "expected 'exact', 'block_repeat', or 'pool_sign'.",
+                        stmt.span,
+                    )
+                if stmt.target_size is not None and stmt.target_size < 1:
+                    add_err(
+                        f"Mask '{stmt.name}': target size must be >= 1, got {stmt.target_size}.",
+                        stmt.span,
+                    )
+
+            elif isinstance(stmt, ApplyDecl):
+                if stmt.mask not in declared_masks:
+                    add_err(
+                        f"'apply' references undeclared mask '{stmt.mask}'.",
+                        stmt.span,
+                    )
+                if stmt.latent not in declared_latents:
+                    add_err(
+                        f"'apply' references undeclared latent '{stmt.latent}'.",
+                        stmt.span,
+                    )
+                if stmt.latent_b is not None:
+                    if stmt.latent_b not in declared_latents:
+                        add_err(
+                            f"'apply ... with {stmt.latent_b}' references undeclared latent '{stmt.latent_b}'.",
+                            stmt.span,
+                        )
+                    if stmt.mode != "blend":
+                        add_err(
+                            f"'apply ... with {stmt.latent_b}' is only valid with mode 'blend' (got {stmt.mode!r}).",
+                            stmt.span,
+                        )
+                if stmt.mode not in ("flip", "blend", "gate"):
+                    add_err(
+                        f"Unsupported apply mode {stmt.mode!r}; expected 'flip', 'blend', or 'gate'.",
+                        stmt.span,
+                    )
+                if stmt.strength is not None and stmt.mode in ("flip", "blend"):
+                    if not (0.0 <= stmt.strength <= 1.0):
+                        add_err(
+                            f"Apply strength for mode '{stmt.mode}' must lie in [0.0, 1.0], got {stmt.strength}.",
+                            stmt.span,
+                        )
+
+            elif isinstance(stmt, ReadDecl):
+                if stmt.latent not in declared_latents:
+                    add_err(
+                        f"'read' references undeclared latent '{stmt.latent}'.",
+                        stmt.span,
+                    )
+                if stmt.depth < 0:
+                    add_err(
+                        f"'read' depth must be >= 0, got {stmt.depth}.",
+                        stmt.span,
+                    )
+                if stmt.base < 2:
+                    add_err(
+                        f"'read' base must be >= 2, got {stmt.base}.",
+                        stmt.span,
+                    )
 
     return errors
 

@@ -217,3 +217,64 @@ keep summary, twins of C
         capture_output=True,
         text=True,
     )
+
+
+def test_v02_use_module_mapper_matches_direct_stfx_mapper_calls(tmp_path: Path):
+    """STFX v0.2 'use module mapper@1' results match direct stfx_mapper API calls bit-for-bit."""
+    import hashlib
+
+    rng = np.random.default_rng(7)
+    z = rng.normal(0.0, 1.0, size=(3, 16, 16)).astype(np.float64)
+    z_path = tmp_path / "z.npy"
+    np.save(z_path, z)
+    z_sha = "sha256:" + hashlib.sha256(z_path.read_bytes()).hexdigest()
+
+    uv = rng.uniform(0.0, 1.0, size=(25, 2)).astype(np.float64)
+    uv_path = tmp_path / "uv.npy"
+    np.save(uv_path, uv)
+    uv_sha = "sha256:" + hashlib.sha256(uv_path.read_bytes()).hexdigest()
+
+    script_src = f"""\
+stfx 0.2
+title "Cross-package v0.2 mapper parity"
+use lexicon ifa_odu@1
+use module mapper@1
+
+seed V1 : grid<bit>[4,4] =
+  Ogbè    0000
+  Ọ̀yẹ̀kú   1111
+  Ìwòrì   1001
+  Òdí     0110
+
+field F = expand V1 by xnor_kron@1 depth 1
+field G = mirror F
+
+latent Z = "z.npy" {z_sha}
+latent UV = "uv.npy" {uv_sha}
+
+mask MF = mask_from_field F
+mask MG = mask_from_field G
+
+apply MF to Z mode flip
+apply MG to Z mode gate strength 0.0
+read UV at depth 1
+"""
+    script_path = tmp_path / "v02_parity.stfx"
+    script_path.write_text(script_src, encoding="utf-8")
+
+    res = stfx_lang.run_file(script_path)
+
+    seed_pm1 = stfx_mapper.seed_from_odu(["Ogbè", "Ọ̀yẹ̀kú", "Ìwòrì", "Òdí"])
+    direct_mf = stfx_mapper.mask_from_field(seed_pm1, depth=1).mask
+    direct_mg = -direct_mf
+    direct_flip = stfx_mapper.apply_mask(z, direct_mf, mode="flip").latent
+    direct_gate = stfx_mapper.apply_mask(z, direct_mg, mode="gate", fill=0.0).latent
+    r_addrs, c_addrs = stfx_mapper.address_points(uv, depth=1, base=4)
+    direct_occ = stfx_mapper.occupancy(r_addrs, c_addrs, base=4)
+
+    assert np.array_equal(res.masks["MF"].mask, direct_mf)
+    assert np.array_equal(res.masks["MG"].mask, direct_mg)
+    assert np.allclose(res.applies[0].latent, direct_flip)
+    assert np.allclose(res.applies[1].latent, direct_gate)
+    assert np.array_equal(res.reads[0].occupancy, direct_occ)
+    assert stfx_lang.verify_log(res.format_log(), script_text=script_src, script=res.script) == []

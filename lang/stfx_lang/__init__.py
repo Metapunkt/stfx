@@ -1,8 +1,13 @@
-"""stfx_lang — Reference parser, static validator, O(k) interpreter, .stfxl log emitter/verifier, and CLI for STFX v0.1.
+"""stfx_lang: Reference parser, static validator, interpreter, .stfxl log verifier, and CLI for STFX.
 """
+
+from __future__ import annotations
+
+from typing import Any
 
 from .ast import (
     AndTest,
+    ApplyDecl,
     CellPair,
     CellTarget,
     CloseDecl,
@@ -15,13 +20,17 @@ from .ast import (
     Header,
     KeepDecl,
     KeepItem,
+    LatentDecl,
     LawDecl,
     LevelTest,
+    MapperStmt,
+    MaskDecl,
     Metadata,
     MirrorExpr,
     NotTest,
     OrTest,
     PaletteEntry,
+    ReadDecl,
     RenderDecl,
     RowTarget,
     RuleDecl,
@@ -40,23 +49,12 @@ from .errors import (
     StfxRuntimeError,
     StfxValidationError,
 )
-from .interpreter import (
-    ClosureResult,
-    ExecutionResult,
-    FieldSpec,
-    RenderResult,
-    SummaryResult,
-    TwinResult,
-    eval_row_test,
-    render_ascii,
-    run_file,
-    run_script,
-)
 from .lexer import Token, normalize_source, tokenize
 from .lexicons import BUILTIN_LEXICONS, BUILTIN_OPERATORS, IFA_ODU_V1, Lexicon, get_lexicon
 from .log import (
     build_close_entry,
     build_genesis_entry,
+    build_realise_entry,
     canonical_json,
     compute_entry_id,
     fingerprint_source,
@@ -68,6 +66,33 @@ from .parser import parse_file, parse_script
 from .validator import check_script, seed_complement_closed, validate_script
 
 __version__ = "0.1.0"
+
+_INTERPRETER_EXPORTS = frozenset(
+    {
+        "FieldSpec",
+        "ClosureResult",
+        "TwinResult",
+        "SummaryResult",
+        "RenderResult",
+        "MaskOpResult",
+        "ApplyOpResult",
+        "ReadOpResult",
+        "ExecutionResult",
+        "eval_row_test",
+        "render_ascii",
+        "run_script",
+        "run_file",
+    }
+)
+
+
+def __getattr__(name: str) -> Any:
+    if name in _INTERPRETER_EXPORTS:
+        from . import interpreter
+
+        return getattr(interpreter, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     "__version__",
@@ -88,12 +113,15 @@ __all__ = [
     "check_script",
     "validate_script",
     "seed_complement_closed",
-    # Interpreter
+    # Interpreter (lazily loaded via __getattr__)
     "FieldSpec",
     "ClosureResult",
     "TwinResult",
     "SummaryResult",
     "RenderResult",
+    "MaskOpResult",
+    "ApplyOpResult",
+    "ReadOpResult",
     "ExecutionResult",
     "eval_row_test",
     "render_ascii",
@@ -113,6 +141,7 @@ __all__ = [
     "verify_log",
     "build_genesis_entry",
     "build_close_entry",
+    "build_realise_entry",
     "format_log",
     # AST
     "Span",
@@ -143,5 +172,10 @@ __all__ = [
     "KeepDecl",
     "PaletteEntry",
     "RenderDecl",
+    "LatentDecl",
+    "MaskDecl",
+    "ApplyDecl",
+    "ReadDecl",
+    "MapperStmt",
     "Script",
 ]

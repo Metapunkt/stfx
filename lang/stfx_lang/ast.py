@@ -1,4 +1,4 @@
-"""Immutable AST node definitions for STFX v0.1 scripts.
+"""Immutable AST node definitions for STFX v0.1 / v0.2 scripts.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ class Metadata:
 
 @dataclass(frozen=True)
 class UseDecl:
-    kind: str  # "lexicon"
+    kind: str  # "lexicon" or "module"
     ref: str   # e.g. "ifa_odu@1"
     span: Span
 
@@ -220,6 +220,45 @@ class RenderDecl:
 
 
 @dataclass(frozen=True)
+class LatentDecl:
+    name: str
+    uri: str
+    sha256: str
+    span: Span
+
+
+@dataclass(frozen=True)
+class MaskDecl:
+    name: str
+    field: str
+    target_size: Optional[int]
+    resample: str
+    span: Span
+
+
+@dataclass(frozen=True)
+class ApplyDecl:
+    mask: str
+    latent: str
+    latent_b: Optional[str]
+    mode: str
+    strength: Optional[float]
+    out_path: Optional[str]
+    span: Span
+
+
+@dataclass(frozen=True)
+class ReadDecl:
+    latent: str
+    depth: int
+    base: int
+    span: Span
+
+
+MapperStmt = Union[LatentDecl, MaskDecl, ApplyDecl, ReadDecl]
+
+
+@dataclass(frozen=True)
 class Script:
     header: Header
     metadata: Metadata
@@ -232,6 +271,7 @@ class Script:
     closes: Tuple[CloseDecl, ...]
     keeps: Tuple[KeepDecl, ...]
     renders: Tuple[RenderDecl, ...]
+    mapper_stmts: Tuple[MapperStmt, ...] = ()
     filename: str = "<string>"
 
     @property

@@ -1,4 +1,4 @@
-"""Recursive-descent parser for STFX v0.1 scripts.
+"""Recursive-descent parser for STFX v0.1 / v0.2 scripts.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from typing import List, Optional, Tuple, Union
 from .ast import (
     AddrItem,
     AndTest,
+    ApplyDecl,
     CellPair,
     CellTarget,
     CloseDecl,
@@ -23,13 +24,17 @@ from .ast import (
     Header,
     KeepDecl,
     KeepItem,
+    LatentDecl,
     LawDecl,
     LevelTest,
+    MapperStmt,
+    MaskDecl,
     Metadata,
     MirrorExpr,
     NotTest,
     OrTest,
     PaletteEntry,
+    ReadDecl,
     RenderDecl,
     RowTarget,
     RowTest,
@@ -44,7 +49,9 @@ from .ast import (
 from .errors import StfxParseError
 from .lexer import Token, tokenize
 
-_MAPPER_KEYWORDS = frozenset({"mask", "select", "filter"})
+_MAPPER_V01_REJECTED = frozenset({"mask", "select", "filter", "latent", "apply", "read"})
+_MAPPER_V02_STMT_KEYWORDS = frozenset({"latent", "mask", "apply", "read"})
+_REMOVED_MAPPER_KEYWORDS = frozenset({"select", "filter"})
 _RESERVED_KEYWORDS = frozenset({"admit", "rewrite", "budget", "realise"})
 
 
@@ -53,6 +60,7 @@ class _Parser:
         self.tokens = tokens
         self.pos = 0
         self.filename = filename
+        self.version = "0.1"
 
     def peek(self, offset: int = 0) -> Token:
         idx = self.pos + offset
@@ -108,9 +116,16 @@ class _Parser:
                 "polarity is per-field only via 'field G = mirror F'.",
                 t,
             )
-        if t.value in _MAPPER_KEYWORDS:
+        if self.version == "0.1" and t.value in _MAPPER_V01_REJECTED:
             raise self.error(
-                f"Mapper statement '{t.value}' is not part of core STFX v0.1.",
+                f"Mapper statement '{t.value}' is not part of core STFX v0.1; "
+                "use 'stfx 0.2' with 'use module mapper@1'.",
+                t,
+            )
+        if t.value in _REMOVED_MAPPER_KEYWORDS:
+            raise self.error(
+                f"Mapper statement '{t.value}' is not supported; use fixed verbs "
+                "'latent', 'mask', 'apply', and 'read' under 'use module mapper@1'.",
                 t,
             )
         if t.value in _RESERVED_KEYWORDS:
@@ -125,6 +140,7 @@ class _Parser:
 
     def parse_script(self) -> Script:
         header = self._parse_header()
+        self.version = header.version
         metadata = self._parse_metadata()
         uses = self._parse_uses()
         direction = self._parse_direction()
@@ -168,12 +184,17 @@ class _Parser:
         while self.check_kw("render"):
             renders.append(self._parse_render())
 
+        mapper_stmts: List[MapperStmt] = []
+        if self.version != "0.1":
+            while self.peek().kind == "IDENT" and self.peek().value in _MAPPER_V02_STMT_KEYWORDS:
+                mapper_stmts.append(self._parse_mapper_stmt())
+
         self._check_removed_or_reserved_statement()
         if not self.check_kind("EOF"):
             t = self.peek()
             raise self.error(
                 f"Unexpected token {t.value!r} (check section order: "
-                "header, metadata, use, direction, seed, field, law, exclude, close, keep, render).",
+                "header, metadata, use, direction, seed, field, law, exclude, close, keep, render, mapper).",
                 t,
             )
 
@@ -189,6 +210,7 @@ class _Parser:
             closes=tuple(closes),
             keeps=tuple(keeps),
             renders=tuple(renders),
+            mapper_stmts=tuple(mapper_stmts),
             filename=self.filename,
         )
 
@@ -237,15 +259,21 @@ class _Parser:
         uses: List[UseDecl] = []
         while self.check_kw("use"):
             kw = self.advance()
-            kind_tok = self.expect_kind("IDENT", "'lexicon'")
+            kind_tok = self.expect_kind("IDENT", "'lexicon' or 'module'")
             if kind_tok.value == "module":
-                raise self.error(
-                    "'use module' extensions (such as Mapper) are not part of core STFX v0.1.",
-                    kind_tok,
-                )
+                if self.version == "0.1":
+                    raise self.error(
+                        "'use module' extensions (such as Mapper) are not part of core STFX v0.1; "
+                        "use 'stfx 0.2'.",
+                        kind_tok,
+                    )
+                ref = self.expect_kind("VERSIONED_REF", "versioned module reference (e.g. mapper@1)")
+                self.expect_nl()
+                uses.append(UseDecl(kind="module", ref=ref.value, span=Span(kw.line, kw.col)))
+                continue
             if kind_tok.value != "lexicon":
                 raise self.error(
-                    f"Expected 'lexicon' after 'use', got {kind_tok.value!r}.",
+                    f"Expected 'lexicon' or 'module' after 'use', got {kind_tok.value!r}.",
                     kind_tok,
                 )
             ref = self.expect_kind("VERSIONED_REF", "versioned lexicon reference (e.g. ifa_odu@1)")
@@ -705,6 +733,117 @@ class _Parser:
             bit=int(bit_tok.value),
             colour=colour,
             span=Span(bit_tok.line, bit_tok.col),
+        )
+
+    # ------------------------------------------------------------------
+    # Mapper statements (STFX v0.2, use module mapper@1)
+    # ------------------------------------------------------------------
+
+    def _parse_float_literal(self) -> float:
+        tok = self.peek()
+        if tok.kind in ("FLOAT", "DOT_PAIR", "INT", "PM1"):
+            self.advance()
+            return float(tok.value)
+        raise self.error(
+            f"Expected numeric float literal, got {tok.kind} ({tok.value!r}).",
+            tok,
+        )
+
+    def _parse_mapper_stmt(self) -> MapperStmt:
+        t = self.peek()
+        if t.value == "latent":
+            return self._parse_latent()
+        if t.value == "mask":
+            return self._parse_mask()
+        if t.value == "apply":
+            return self._parse_apply()
+        if t.value == "read":
+            return self._parse_read()
+        raise self.error(f"Unexpected mapper statement {t.value!r}.", t)
+
+    def _parse_latent(self) -> LatentDecl:
+        kw = self.expect_kw("latent")
+        name = self.expect_kind("IDENT", "latent name").value
+        self.expect_kind("EQ", "'='")
+        uri = self.expect_kind("STRING", "latent path or file:// URI string").value
+        hash_tok = self.expect_kind("SHA256", "required 'sha256:<64-hex>' hash")
+        self.expect_nl()
+        return LatentDecl(
+            name=name,
+            uri=uri,
+            sha256=hash_tok.value,
+            span=Span(kw.line, kw.col),
+        )
+
+    def _parse_mask(self) -> MaskDecl:
+        kw = self.expect_kw("mask")
+        name = self.expect_kind("IDENT", "mask name").value
+        self.expect_kind("EQ", "'='")
+        self.expect_kw("mask_from_field")
+        field = self.expect_kind("IDENT", "field name").value
+        target_size: Optional[int] = None
+        resample = "exact"
+        if self.check_kw("size"):
+            self.advance()
+            target_size = int(self.expect_kind("INT", "target mask size").value)
+        if self.check_kw("resample"):
+            self.advance()
+            resample = self.expect_kind("IDENT", "resample mode ('exact', 'block_repeat', 'pool_sign')").value
+        self.expect_nl()
+        return MaskDecl(
+            name=name,
+            field=field,
+            target_size=target_size,
+            resample=resample,
+            span=Span(kw.line, kw.col),
+        )
+
+    def _parse_apply(self) -> ApplyDecl:
+        kw = self.expect_kw("apply")
+        mask = self.expect_kind("IDENT", "mask name").value
+        self.expect_kw("to")
+        latent = self.expect_kind("IDENT", "latent name").value
+        latent_b: Optional[str] = None
+        if self.check_kw("with"):
+            self.advance()
+            latent_b = self.expect_kind("IDENT", "secondary latent name").value
+        self.expect_kw("mode")
+        mode = self.expect_kind("IDENT", "apply mode ('flip', 'blend', 'gate')").value
+        strength: Optional[float] = None
+        if self.check_kw("strength"):
+            self.advance()
+            strength = self._parse_float_literal()
+        out_path: Optional[str] = None
+        if self.check_kw("out"):
+            self.advance()
+            out_path = self.expect_kind("STRING", "output path string").value
+        self.expect_nl()
+        return ApplyDecl(
+            mask=mask,
+            latent=latent,
+            latent_b=latent_b,
+            mode=mode,
+            strength=strength,
+            out_path=out_path,
+            span=Span(kw.line, kw.col),
+        )
+
+    def _parse_read(self) -> ReadDecl:
+        kw = self.expect_kw("read")
+        latent = self.expect_kind("IDENT", "latent name").value
+        self.expect_kw("at")
+        self.expect_kw("depth")
+        depth = int(self.expect_kind("INT", "read depth").value)
+        base = 4
+        if self.check_kw("base"):
+            self.advance()
+            base = int(self.expect_kind("INT", "address base").value)
+        self.expect_nl()
+        return ReadDecl(
+            latent=latent,
+            depth=depth,
+            base=base,
+            span=Span(kw.line, kw.col),
         )
 
 

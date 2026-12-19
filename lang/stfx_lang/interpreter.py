@@ -1,4 +1,4 @@
-"""Reference O(k) interpreter for STFX v0.1 scripts, wired to stfx_core.
+"""Reference O(k) interpreter for STFX v0.1 / v0.2 scripts, wired to stfx_core.
 
 This module executes validated STFX scripts without ever materialising a full
 2D field: every row, cell, tile, exclusion test, twin lookup, and summary runs
@@ -8,12 +8,15 @@ stfx_core.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field as dataclass_field
 import hashlib
 import itertools
+import json
+import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import unicodedata
+from urllib.parse import unquote, urlparse
 
 import numpy as np
 from stfx_core import (
@@ -29,14 +32,18 @@ from stfx_core import (
 from .ast import (
     AddrItem,
     AndTest,
+    ApplyDecl,
     CellTarget,
     ConstantTest,
     EveryDigitTest,
     ExpandExpr,
+    LatentDecl,
     LevelTest,
+    MaskDecl,
     MirrorExpr,
     NotTest,
     OrTest,
+    ReadDecl,
     RowTarget,
     RowTest,
     Script,
@@ -45,7 +52,14 @@ from .ast import (
 )
 from .errors import StfxRuntimeError
 from .lexicons import BUILTIN_LEXICONS, Lexicon, get_lexicon
-from .log import build_close_entry, build_genesis_entry, fingerprint_source, format_log
+from .log import (
+    build_close_entry,
+    build_genesis_entry,
+    build_realise_entry,
+    canonical_json,
+    fingerprint_source,
+    format_log,
+)
 from .parser import parse_script
 from .validator import check_script
 
@@ -255,6 +269,116 @@ def render_ascii(
     raise ValueError(f"Unsupported bit array ndim={arr.ndim}")
 
 
+
+@dataclass(frozen=True)
+class MaskOpResult:
+    """Result of executing a v0.2 'mask ... = mask_from_field ...' statement."""
+
+    name: str
+    field_name: str
+    native_size: int
+    target_size: int
+    resample: str
+    resampled: bool
+    loss_note: str
+    mirrored: bool
+    input_sha256: str
+    output_sha256: str
+    map_trace_sha256: str
+    mask: np.ndarray
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "name": self.name,
+            "field_name": self.field_name,
+            "native_size": self.native_size,
+            "target_size": self.target_size,
+            "resample": self.resample,
+            "resampled": self.resampled,
+            "loss_note": self.loss_note,
+            "mirrored": self.mirrored,
+            "input_sha256": self.input_sha256,
+            "output_sha256": self.output_sha256,
+            "map_trace_sha256": self.map_trace_sha256,
+        }
+
+
+@dataclass(frozen=True)
+class ApplyOpResult:
+    """Result of executing a v0.2 'apply ... to ... mode ...' statement."""
+
+    mask_name: str
+    latent_name: str
+    latent_b_name: Optional[str]
+    mode: str
+    strength: Optional[float]
+    mean_before: float
+    mean_after: float
+    var_before: float
+    var_after: float
+    input_sha256: str
+    output_sha256: str
+    out_path: Optional[str]
+    out_file_sha256: Optional[str]
+    map_trace_sha256: str
+    latent: np.ndarray
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "mask_name": self.mask_name,
+            "latent_name": self.latent_name,
+            "latent_b_name": self.latent_b_name,
+            "mode": self.mode,
+            "strength": self.strength,
+            "mean_before": self.mean_before,
+            "mean_after": self.mean_after,
+            "var_before": self.var_before,
+            "var_after": self.var_after,
+            "input_sha256": self.input_sha256,
+            "output_sha256": self.output_sha256,
+            "out_path": self.out_path,
+            "out_file_sha256": self.out_file_sha256,
+            "map_trace_sha256": self.map_trace_sha256,
+        }
+
+
+@dataclass(frozen=True)
+class ReadOpResult:
+    """Result of executing a v0.2 'read ... at depth ...' statement."""
+
+    latent_name: str
+    depth: int
+    base: int
+    n_samples: int
+    occupied_cells: int
+    total_cells: int
+    max_occupancy: int
+    projected: bool
+    variance_kept: Optional[float]
+    is_odd: Optional[bool]
+    input_sha256: str
+    output_sha256: str
+    map_trace_sha256: str
+    occupancy: np.ndarray
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "latent_name": self.latent_name,
+            "depth": self.depth,
+            "base": self.base,
+            "n_samples": self.n_samples,
+            "occupied_cells": self.occupied_cells,
+            "total_cells": self.total_cells,
+            "max_occupancy": self.max_occupancy,
+            "projected": self.projected,
+            "variance_kept": self.variance_kept,
+            "is_odd": self.is_odd,
+            "input_sha256": self.input_sha256,
+            "output_sha256": self.output_sha256,
+            "map_trace_sha256": self.map_trace_sha256,
+        }
+
+
 @dataclass
 class ExecutionResult:
     """Complete output of executing an STFX script."""
@@ -267,6 +391,9 @@ class ExecutionResult:
     summary: Optional[SummaryResult]
     renders: List[RenderResult]
     log_entries: List[Dict[str, Any]]
+    masks: Dict[str, MaskOpResult] = dataclass_field(default_factory=dict)
+    applies: List[ApplyOpResult] = dataclass_field(default_factory=list)
+    reads: List[ReadOpResult] = dataclass_field(default_factory=list)
 
     def format_log(self) -> str:
         """Format emitted log entries as canonical .stfxl JSON Lines."""
@@ -297,6 +424,9 @@ class ExecutionResult:
             "twins": {name: t.to_dict() for name, t in self.twins.items()},
             "summary": self.summary.to_dict() if self.summary is not None else None,
             "renders": [r.to_dict() for r in self.renders],
+            "masks": {name: m.to_dict() for name, m in self.masks.items()},
+            "applies": [a.to_dict() for a in self.applies],
+            "reads": [r.to_dict() for r in self.reads],
             "log_entries": list(self.log_entries),
         }
 
@@ -417,6 +547,34 @@ def _map_palette_grid(bits: Union[np.ndarray, int], palette: Dict[int, str]) -> 
     return None
 
 
+
+def _resolve_latent_path(uri: str, script_filename: str, *, for_output: bool = False) -> Path:
+    if uri.startswith("file://"):
+        parsed = urlparse(uri)
+        return Path(unquote(parsed.path))
+    p = Path(uri)
+    if p.is_absolute():
+        return p
+    if script_filename != "<string>":
+        candidate = Path(script_filename).resolve().parent / p
+        if for_output or candidate.exists():
+            return candidate
+    return p
+
+
+def _sha256_bytes(data: bytes) -> str:
+    return f"sha256:{hashlib.sha256(data).hexdigest()}"
+
+
+def _sha256_array(arr: np.ndarray, *, dtype: Any) -> str:
+    c = np.ascontiguousarray(arr, dtype=dtype)
+    return _sha256_bytes(c.tobytes())
+
+
+def _extract_map_trace_sha(trace_json: str) -> str:
+    return f"sha256:{json.loads(trace_json)['sha256']}"
+
+
 def run_script(
     text: str,
     *,
@@ -435,14 +593,37 @@ def run_script(
 
     source_fp = fingerprint_source(text)
 
-    # 1. Lexicons
+    # 1. Lexicons and optional modules (lazy import for mapper@1)
     loaded_lexicons: List[Lexicon] = []
     lexicon_by_name: Dict[str, Lexicon] = {}
+    has_mapper = False
     for use in script.uses:
+        if use.kind == "module":
+            if use.ref == "mapper@1":
+                has_mapper = True
+            continue
         lex = get_lexicon(use.ref)
         assert lex is not None
         loaded_lexicons.append(lex)
         lexicon_by_name[lex.name] = lex
+
+    stfx_mapper_mod: Any = None
+    genesis_modules: Optional[List[Dict[str, Any]]] = None
+    if has_mapper:
+        try:
+            import stfx_mapper as stfx_mapper_mod  # type: ignore[no-redef]
+        except ImportError as exc:
+            raise StfxRuntimeError(
+                "Module 'mapper@1' requires the optional 'stfx-mapper' package, which is not installed.",
+                filename=filename,
+            ) from exc
+        genesis_modules = [
+            {
+                "name": "mapper",
+                "version": 1,
+                "package_version": str(getattr(stfx_mapper_mod, "__version__", "unknown")),
+            }
+        ]
 
     # 2. Seeds
     seeds_data: Dict[str, Tuple[np.ndarray, Tuple[Optional[str], ...]]] = {}
@@ -498,6 +679,7 @@ def run_script(
                 file=Path(filename).name if filename != "<string>" else "<string>",
                 by=actor,
                 at=at,
+                modules=genesis_modules,
             )
         )
 
@@ -792,6 +974,393 @@ def run_script(
             )
         )
 
+    # 9. Execute v0.2 mapper statements (when present)
+    masks_res: Dict[str, MaskOpResult] = {}
+    applies_res: List[ApplyOpResult] = []
+    reads_res: List[ReadOpResult] = []
+
+    if script.mapper_stmts:
+        assert stfx_mapper_mod is not None
+        loaded_latents: Dict[str, Tuple[np.ndarray, str, Path]] = {}
+
+        for stmt in script.mapper_stmts:
+            if isinstance(stmt, LatentDecl):
+                lpath = _resolve_latent_path(stmt.uri, filename, for_output=False)
+                if not lpath.is_file():
+                    raise StfxRuntimeError(
+                        f"Latent '{stmt.name}' file not found: {lpath}",
+                        line=stmt.span.line,
+                        col=stmt.span.col,
+                        filename=filename,
+                    )
+                raw_bytes = lpath.read_bytes()
+                actual_sha = _sha256_bytes(raw_bytes)
+                expected_sha = stmt.sha256.lower()
+                if actual_sha != expected_sha:
+                    raise StfxRuntimeError(
+                        f"SHA-256 mismatch for latent '{stmt.name}' ({lpath}): "
+                        f"expected {expected_sha}, got {actual_sha}.",
+                        line=stmt.span.line,
+                        col=stmt.span.col,
+                        filename=filename,
+                    )
+                try:
+                    arr = np.load(lpath, allow_pickle=False)
+                except Exception as exc:
+                    raise StfxRuntimeError(
+                        f"Failed to load latent '{stmt.name}' from '{lpath}': {exc}",
+                        line=stmt.span.line,
+                        col=stmt.span.col,
+                        filename=filename,
+                    ) from exc
+                if not isinstance(arr, np.ndarray):
+                    raise StfxRuntimeError(
+                        f"Latent '{stmt.name}' must be a single .npy array, got {type(arr).__name__}.",
+                        line=stmt.span.line,
+                        col=stmt.span.col,
+                        filename=filename,
+                    )
+                loaded_latents[stmt.name] = (arr, actual_sha, lpath)
+
+            elif isinstance(stmt, MaskDecl):
+                fspec = fields[stmt.field]
+                try:
+                    mres = stfx_mapper_mod.mask_from_field(
+                        fspec.seed_matrix,
+                        fspec.depth,
+                        target_size=stmt.target_size,
+                        resample=stmt.resample,
+                    )
+                except Exception as exc:
+                    raise StfxRuntimeError(
+                        f"mask_from_field failed for mask '{stmt.name}': {exc}",
+                        line=stmt.span.line,
+                        col=stmt.span.col,
+                        filename=filename,
+                    ) from exc
+                mask_arr = (-mres.mask if fspec.mirrored else mres.mask).astype(np.int64)
+                in_desc = {
+                    "field": fspec.name,
+                    "seed_fingerprint": fspec.seed_fingerprint,
+                    "depth": fspec.depth,
+                    "mirrored": fspec.mirrored,
+                }
+                in_sha = _sha256_bytes(canonical_json(in_desc))
+                out_sha = _sha256_array(mask_arr, dtype=np.int64)
+                params = {
+                    "name": stmt.name,
+                    "field": fspec.name,
+                    "depth": fspec.depth,
+                    "mirrored": fspec.mirrored,
+                    "native_size": int(mres.native_size),
+                    "target_size": int(mres.target_size),
+                    "resample": str(mres.resample),
+                    "resampled": bool(mres.resampled),
+                    "loss_note": str(mres.loss_note),
+                }
+                trace_sha = _extract_map_trace_sha(
+                    stfx_mapper_mod.map_trace(
+                        {
+                            "module": "mapper@1",
+                            "operation": "mask_from_field",
+                            "input_sha256": in_sha,
+                            "output_sha256": out_sha,
+                            "params": params,
+                        }
+                    )
+                )
+                masks_res[stmt.name] = MaskOpResult(
+                    name=stmt.name,
+                    field_name=fspec.name,
+                    native_size=int(mres.native_size),
+                    target_size=int(mres.target_size),
+                    resample=str(mres.resample),
+                    resampled=bool(mres.resampled),
+                    loss_note=str(mres.loss_note),
+                    mirrored=fspec.mirrored,
+                    input_sha256=in_sha,
+                    output_sha256=out_sha,
+                    map_trace_sha256=trace_sha,
+                    mask=mask_arr,
+                )
+                if emit_log:
+                    log_entries.append(
+                        build_realise_entry(
+                            log_entries[-1],
+                            module="mapper@1",
+                            operation="mask_from_field",
+                            params=params,
+                            input_sha256=in_sha,
+                            output_sha256=out_sha,
+                            map_trace_sha256=trace_sha,
+                            by=actor,
+                            at=at,
+                        )
+                    )
+
+            elif isinstance(stmt, ApplyDecl):
+                m_op = masks_res[stmt.mask]
+                z_arr, z_sha, _ = loaded_latents[stmt.latent]
+                zb_arr: Optional[np.ndarray] = None
+                zb_sha: Optional[str] = None
+                if stmt.latent_b is not None:
+                    zb_arr, zb_sha, _ = loaded_latents[stmt.latent_b]
+
+                try:
+                    if stmt.mode == "flip":
+                        ares = stfx_mapper_mod.apply_mask(z_arr, m_op.mask, mode="flip")
+                        out_arr = ares.latent
+                        mean_before = float(ares.mean_before)
+                        var_before = float(ares.var_before)
+                        if stmt.strength is not None and stmt.strength < 1.0:
+                            s = float(stmt.strength)
+                            z_f64 = np.asarray(z_arr, dtype=np.float64)
+                            out_arr = (1.0 - s) * z_f64 + s * out_arr
+                            mean_after = float(np.mean(out_arr))
+                            var_after = float(np.var(out_arr))
+                        else:
+                            mean_after = float(ares.mean_after)
+                            var_after = float(ares.var_after)
+                    elif stmt.mode == "blend":
+                        s = 0.5 if stmt.strength is None else float(stmt.strength)
+                        alpha = math.sqrt(max(0.0, 1.0 - s))
+                        beta = math.sqrt(max(0.0, s))
+                        blend_b = zb_arr if zb_arr is not None else (-np.asarray(z_arr, dtype=np.float64))
+                        ares = stfx_mapper_mod.apply_mask(
+                            z_arr,
+                            m_op.mask,
+                            mode="blend",
+                            latent_b=blend_b,
+                            alpha=alpha,
+                            beta=beta,
+                        )
+                        out_arr = ares.latent
+                        mean_before = float(ares.mean_before)
+                        mean_after = float(ares.mean_after)
+                        var_before = float(ares.var_before)
+                        var_after = float(ares.var_after)
+                    elif stmt.mode == "gate":
+                        fill_val = 0.0 if stmt.strength is None else float(stmt.strength)
+                        ares = stfx_mapper_mod.apply_mask(
+                            z_arr,
+                            m_op.mask,
+                            mode="gate",
+                            fill=fill_val,
+                        )
+                        out_arr = ares.latent
+                        mean_before = float(ares.mean_before)
+                        mean_after = float(ares.mean_after)
+                        var_before = float(ares.var_before)
+                        var_after = float(ares.var_after)
+                    else:
+                        raise ValueError(f"Unsupported apply mode {stmt.mode!r}")
+                except Exception as exc:
+                    raise StfxRuntimeError(
+                        f"apply '{stmt.mask}' to '{stmt.latent}' failed: {exc}",
+                        line=stmt.span.line,
+                        col=stmt.span.col,
+                        filename=filename,
+                    ) from exc
+
+                out_sha = _sha256_array(out_arr, dtype=np.float64)
+                out_file_str: Optional[str] = None
+                out_file_sha: Optional[str] = None
+                if stmt.out_path is not None:
+                    opath = _resolve_latent_path(stmt.out_path, filename, for_output=True)
+                    opath.parent.mkdir(parents=True, exist_ok=True)
+                    np.save(opath, out_arr)
+                    out_file_str = str(opath)
+                    out_file_sha = _sha256_bytes(opath.read_bytes())
+
+                params = {
+                    "mask": stmt.mask,
+                    "mask_sha256": m_op.output_sha256,
+                    "latent": stmt.latent,
+                    "mode": stmt.mode,
+                    "mean_before": mean_before,
+                    "mean_after": mean_after,
+                    "var_before": var_before,
+                    "var_after": var_after,
+                }
+                if stmt.latent_b is not None:
+                    params["latent_b"] = stmt.latent_b
+                    params["latent_b_sha256"] = zb_sha
+                if stmt.strength is not None:
+                    params["strength"] = float(stmt.strength)
+                if out_file_sha is not None:
+                    params["out_file"] = stmt.out_path
+                    params["out_file_sha256"] = out_file_sha
+
+                trace_sha = _extract_map_trace_sha(
+                    stfx_mapper_mod.map_trace(
+                        {
+                            "module": "mapper@1",
+                            "operation": "apply",
+                            "input_sha256": z_sha,
+                            "output_sha256": out_sha,
+                            "params": params,
+                        }
+                    )
+                )
+                applies_res.append(
+                    ApplyOpResult(
+                        mask_name=stmt.mask,
+                        latent_name=stmt.latent,
+                        latent_b_name=stmt.latent_b,
+                        mode=stmt.mode,
+                        strength=stmt.strength,
+                        mean_before=mean_before,
+                        mean_after=mean_after,
+                        var_before=var_before,
+                        var_after=var_after,
+                        input_sha256=z_sha,
+                        output_sha256=out_sha,
+                        out_path=out_file_str,
+                        out_file_sha256=out_file_sha,
+                        map_trace_sha256=trace_sha,
+                        latent=out_arr,
+                    )
+                )
+                if emit_log:
+                    log_entries.append(
+                        build_realise_entry(
+                            log_entries[-1],
+                            module="mapper@1",
+                            operation="apply",
+                            params=params,
+                            input_sha256=z_sha,
+                            output_sha256=out_sha,
+                            map_trace_sha256=trace_sha,
+                            by=actor,
+                            at=at,
+                        )
+                    )
+
+            elif isinstance(stmt, ReadDecl):
+                z_arr, z_sha, _ = loaded_latents[stmt.latent]
+                try:
+                    z_f64 = np.asarray(z_arr, dtype=np.float64)
+                    projected = False
+                    variance_kept: Optional[float] = None
+                    is_odd: Optional[bool] = None
+
+                    if (
+                        z_f64.ndim == 2
+                        and z_f64.shape[1] == 2
+                        and z_f64.shape[0] > 0
+                        and bool(np.all((z_f64 >= 0.0) & (z_f64 <= 1.0)))
+                    ):
+                        samples = z_f64
+                        uv = z_f64
+                    else:
+                        if z_f64.ndim == 2 and z_f64.shape[1] >= 2:
+                            samples = z_f64
+                        elif z_f64.ndim >= 3 and z_f64.shape[-3] >= 2:
+                            # (..., C, H, W) -> (N, C)
+                            moved = np.moveaxis(z_f64, -3, -1)
+                            samples = moved.reshape(-1, moved.shape[-1])
+                        else:
+                            raise ValueError(
+                                f"Unsupported array shape {z_f64.shape} for 'read'; "
+                                "expected (N, D >= 2) or (..., C >= 2, H, W)."
+                            )
+                        proj = stfx_mapper_mod.PCAProjection(center=False).project(samples)
+                        sq = stfx_mapper_mod.fit_to_square(proj.xy, symmetric=True)
+                        uv = sq.uv
+                        projected = True
+                        variance_kept = float(proj.variance_kept)
+                        is_odd = bool(proj.is_odd)
+
+                    row_addrs, col_addrs = stfx_mapper_mod.address_points(
+                        uv, stmt.depth, base=stmt.base
+                    )
+                    occ = stfx_mapper_mod.occupancy(
+                        row_addrs, col_addrs, base=stmt.base
+                    )
+                    sr = stfx_mapper_mod.signed_reading(
+                        samples,
+                        row_addrs,
+                        col_addrs,
+                        functional=lambda pts: pts[:, 0],
+                        base=stmt.base,
+                    )
+                except Exception as exc:
+                    raise StfxRuntimeError(
+                        f"read '{stmt.latent}' at depth {stmt.depth} failed: {exc}",
+                        line=stmt.span.line,
+                        col=stmt.span.col,
+                        filename=filename,
+                    ) from exc
+
+                occ_int = np.asarray(occ, dtype=np.int64)
+                out_sha = _sha256_array(occ_int, dtype=np.int64)
+                n_samples = int(samples.shape[0])
+                occupied_cells = int(np.count_nonzero(occ_int))
+                total_cells = int(occ_int.size)
+                max_occ = int(np.max(occ_int)) if occ_int.size > 0 else 0
+                valid_means = sr.means[~np.isnan(sr.means)]
+                mean_of_means = float(np.mean(valid_means)) if valid_means.size > 0 else 0.0
+
+                params = {
+                    "latent": stmt.latent,
+                    "depth": stmt.depth,
+                    "base": stmt.base,
+                    "n_samples": n_samples,
+                    "occupied_cells": occupied_cells,
+                    "total_cells": total_cells,
+                    "max_occupancy": max_occ,
+                    "projected": projected,
+                    "signed_reading_mean": mean_of_means,
+                }
+                if variance_kept is not None:
+                    params["variance_kept"] = variance_kept
+                if is_odd is not None:
+                    params["is_odd"] = is_odd
+
+                trace_sha = _extract_map_trace_sha(
+                    stfx_mapper_mod.map_trace(
+                        {
+                            "module": "mapper@1",
+                            "operation": "read",
+                            "input_sha256": z_sha,
+                            "output_sha256": out_sha,
+                            "params": params,
+                        }
+                    )
+                )
+                reads_res.append(
+                    ReadOpResult(
+                        latent_name=stmt.latent,
+                        depth=stmt.depth,
+                        base=stmt.base,
+                        n_samples=n_samples,
+                        occupied_cells=occupied_cells,
+                        total_cells=total_cells,
+                        max_occupancy=max_occ,
+                        projected=projected,
+                        variance_kept=variance_kept,
+                        is_odd=is_odd,
+                        input_sha256=z_sha,
+                        output_sha256=out_sha,
+                        map_trace_sha256=trace_sha,
+                        occupancy=occ_int,
+                    )
+                )
+                if emit_log:
+                    log_entries.append(
+                        build_realise_entry(
+                            log_entries[-1],
+                            module="mapper@1",
+                            operation="read",
+                            params=params,
+                            input_sha256=z_sha,
+                            output_sha256=out_sha,
+                            map_trace_sha256=trace_sha,
+                            by=actor,
+                            at=at,
+                        )
+                    )
+
     return ExecutionResult(
         script=script,
         source_fingerprint=source_fp,
@@ -801,6 +1370,9 @@ def run_script(
         summary=summary,
         renders=renders,
         log_entries=log_entries,
+        masks=masks_res,
+        applies=applies_res,
+        reads=reads_res,
     )
 
 
