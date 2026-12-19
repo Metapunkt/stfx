@@ -1,7 +1,5 @@
 """Built-in STFX lexicons and operator registry.
 
-STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*.
-
 Lexicons map cultural/domain symbol spellings onto canonical bit signatures.
 The canonical Ifá/Odù lexicon (ifa_odu@1) uses Longe (1998) 4-bit codings
 and accepts both ASCII and Yoruba diacritic spellings via NFC normalisation.

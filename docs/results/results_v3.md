@@ -1,6 +1,6 @@
 # STFX latent map v3: results (exact, programmable addressing)
 
-Run 14 Dec 2026, Europe/Oslo (UTC+1). Spec: /workspace/stfx-notes/LATENT_MAP_TEST_SCENARIO_v3.md (SHA-256 3957f6cbd406dd12…), run exactly as written. STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*. Every figure is read from run_1/results.json; run_2 is the independent repeat for X5.
+Run 14 Dec 2026, Europe/Oslo (UTC+1). Spec: /workspace/stfx-notes/LATENT_MAP_TEST_SCENARIO_v3.md (SHA-256 3957f6cbd406dd12…), run exactly as written. Every figure is read from run_1/results.json; run_2 is the independent repeat for X5.
 
 Seeds: A (Ogbè, Ìwòrì, Òdí, Ọ̀yẹ̀kú), B (V1 published order), V2, V3, G3 (the Group III-only seed) and G3C. No data-derived seed (v3 has none). Data: the cached latents_D1.npy (01–10, 13–22; SD1.5 VAE posterior mean), alternating split, PCA fitted without recentring on the training half, both directions (fitA = trained on 01, 03, …; fitB on 02, 04, …). All 81,920 points are addressed under each fit. Gaussian control = 81,920 N(0, I₄) points, PCA fitted on the first 40,960. R is a power of two: fitA R=32 (max |u| 31.793), fitB R=32 (max |u| 30.268), gauss R=8 (max |u| 4.375).
 

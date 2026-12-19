@@ -1,6 +1,4 @@
 """Recursive-descent parser for STFX v0.1 scripts.
-
-STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*.
 """
 
 from __future__ import annotations

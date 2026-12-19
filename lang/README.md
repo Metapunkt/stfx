@@ -2,8 +2,6 @@
 
 Reference parser, AST, static semantic checker, O(k) interpreter, `.stfxl` log emitter/verifier, and CLI for **STFX** (Seed To Field Expansion) v0.1.
 
-STFX draws on Moyo Okediji's *Artrithmetic*.
-
 This package implements Layer 2 of the STFX three-layer architecture (notation and operator spec; reference parser/interpreter; kernel as reference engine). The interpreter imports `stfx_core` directly and evaluates closures, exclusions, summaries, and Ìbejì twins in O(k) without materialising full 2D fields.
 
 ## Public API

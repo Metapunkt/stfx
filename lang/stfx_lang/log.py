@@ -1,7 +1,5 @@
 """Parser and verifier for STFX .stfxl append-only JSON Lines logs.
 
-STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*.
-
 Implements the v0.1 fingerprint rule (UTF-8 normalised to LF) and RFC 8785-style
 canonical JSON entry hashing, hash-chain continuity, and optional cross-checks
 against the parsed Script AST.

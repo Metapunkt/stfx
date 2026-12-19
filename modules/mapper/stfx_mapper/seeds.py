@@ -1,7 +1,5 @@
 """Seed construction, checking, and symmetry transforms for STFX Mapper.
 
-Draws on Moyo Okediji's *Artrithmetic*.
-
 Canon vs. extension:
 - **[canon]** Odu signature seeds (via stfx_core.IFA_ODU), complement-closure
   checking (via stfx_core.seed_complement_closed), and 0/1 <-> +-1

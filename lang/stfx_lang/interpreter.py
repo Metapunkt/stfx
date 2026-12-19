@@ -1,7 +1,5 @@
 """Reference O(k) interpreter for STFX v0.1 scripts, wired to stfx_core.
 
-STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*.
-
 This module executes validated STFX scripts without ever materialising a full
 2D field: every row, cell, tile, exclusion test, twin lookup, and summary runs
 in O(k) (or O(C^k) / O(tile_cells * k) for manifested outputs) on top of

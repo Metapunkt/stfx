@@ -1,7 +1,5 @@
 """STFX Mapper write path (filter): field masks, flip/blend/gate, twin pairs, regions.
 
-Draws on Moyo Okediji's *Artrithmetic*.
-
 Status: **[extension]** — the write path applies an STFX +-1 field (computed
 via stfx_core.expand_seed_matrix) as a spatial or per-channel filter over
 latent tensors, reporting before/after mean and variance.
