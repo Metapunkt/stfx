@@ -1,6 +1,4 @@
 """Command-line interface for STFX v0.1 (check, run, verify-log).
-
-STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*.
 """
 
 from __future__ import annotations
@@ -154,7 +152,7 @@ def _cmd_verify_log(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="stfx",
-        description="STFX (Seed To Field Expansion) v0.1 CLI — draws on Moyo Okediji's Artrithmetic.",
+        description="STFX (Seed To Field Expansion) v0.1 CLI.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

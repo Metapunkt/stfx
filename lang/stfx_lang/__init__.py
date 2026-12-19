@@ -1,6 +1,4 @@
 """stfx_lang — Reference parser, static validator, O(k) interpreter, .stfxl log emitter/verifier, and CLI for STFX v0.1.
-
-STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*.
 """
 
 from .ast import (

@@ -2,7 +2,9 @@
 
 This repository is the canonical source of STFX. STFX was called **Artrhythmetic** until it was renamed in November 2026.
 
-**Credit.** STFX draws on **Moyo Okediji's *Artrithmetic***.
+## Lineage & Acknowledgements
+
+STFX is Ayodele Arigbabu's formalism, developed within his doctoral artistic research at NTNU (Trondheim Academy of Fine Art). Its canon, XNOR-Kronecker expansion with Ìbejì pairing, is his own. It was inspired by, and developed in dialogue with, Moyo Okediji's *Artrithmetic*, whose semiotic notation prompted the work. STFX is not a port or implementation of Okediji's system.
 
 ## Canon
 

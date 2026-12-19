@@ -1,7 +1,5 @@
 """STFX Mapper read path (frame): addressing, occupancy, twins, lineage, residuals.
 
-Draws on Moyo Okediji's *Artrithmetic*.
-
 All seed-to-field math delegates directly to stfx_core (cell_at_address,
 expand_seed_matrix, bits_to_pm1, seed_complement_closed).
 

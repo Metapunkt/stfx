@@ -1,6 +1,4 @@
 """Tests for STFX Mapper read path (X1-X5, projections, twins, lineage, residuals).
-
-Draws on Moyo Okediji's *Artrithmetic*.
 """
 
 from __future__ import annotations

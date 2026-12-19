@@ -1,7 +1,5 @@
 # Review policy
 
-STFX (Seed To Field Expansion, formerly Artrhythmetic) draws on Moyo Okediji's *Artrithmetic*. This credit stays wherever STFX appears.
-
 This is the settled review policy for this repository.
 
 1. **Anyone can open a pull request.**
@@ -12,4 +10,4 @@ This is the settled review policy for this repository.
 Also:
 - **Canon wins conflicts.** The canon is the doctoral white paper plus Appendices E, E-A, E-B and E-C (XNOR-Kronecker with Ìbejì pairing). If code and canon disagree, the canon is right. Test harnesses are never canon.
 - **Errata go on revised copies only.** Original documents are never overwritten. Corrections are made on a revised copy and recorded.
-- **Okediji is credited.** Moyo Okediji's *Artrithmetic* is credited wherever STFX appears: in READMEs, docs, module descriptions and release notes.
+- **Okediji is acknowledged, not over-stamped.** STFX is Ayodele Arigbabu's artistic-research formalism. Moyo Okediji's *Artrithmetic* is acknowledged as an inspiration in the root README, the formal spec and papers. Individual source files, tests, package descriptions and CLI text do not repeat the credit, and no acknowledgement should obscure whose work STFX is.

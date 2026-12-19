@@ -1,7 +1,5 @@
 # Cross-check results (scratch, 14 Dec 2026)
 
-STFX draws on Moyo Okediji's *Artrithmetic*. This credit stays wherever STFX appears.
-
 **Status: extension evidence, not canon.** These are scratch runs of the latent map module's addressing arithmetic, made outside this repository. The test scripts, cached latents, model weights and arrays are **not** in this repository. Only the two results write-ups are kept, as unmodified copies in `docs/results/`:
 - `results/results_v3.md` (SD1.5 VAE latents, the v3 scenario)
 - `results/results_v3_gpt2.md` (GPT-2 token embeddings, plus an optional second image encoder, sdxl-vae)

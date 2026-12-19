@@ -1,7 +1,5 @@
 # STFX Mapper (`stfx-mapper`)
 
-STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*. This credit stays wherever STFX appears.
-
 The STFX Mapper is a standalone, framework-independent module beside Tessera and memory. It provides:
 
 - **Read path (frame):** pluggable 2D projections (PCA, user-chosen axes), unit-square fitting, base-4 hierarchical addressing, exact occupancy roll-ups, Ìbejì row-twin and spatial-antipode lookups, signed readings with odd/even breakdown, inward lineage traces, residuals against field predictions, and canonical SHA-256 JSON traces.

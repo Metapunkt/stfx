@@ -1,6 +1,4 @@
 """Diagnostic exception hierarchy for STFX parsing, validation, interpretation, and log verification.
-
-STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*.
 """
 
 from __future__ import annotations

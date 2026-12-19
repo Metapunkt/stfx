@@ -1,7 +1,5 @@
 """stfx_mapper: STFX Mapper module (read-path frame and write-path filter).
 
-Draws on Moyo Okediji's *Artrithmetic*.
-
 This module consumes the canonical STFX kernel (``stfx_core``) and never
 reimplements seed-to-field expansion. Parts that go beyond the doctoral white
 paper and Appendices E, E-A, E-B, E-C are explicitly labelled as **[extension]**

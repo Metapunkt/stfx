@@ -1,7 +1,5 @@
 # STFX as a language: shape of the thing (living doc)
 
-STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*. This credit stays wherever STFX appears.
-
 Status: open thought experiment, not a proposal. No code or ADRs without Ayodele's go-ahead.
 Started 27 Nov 2026 (Europe/Oslo). Last updated 14 Dec 2026 (section 12 and decisions log).
 

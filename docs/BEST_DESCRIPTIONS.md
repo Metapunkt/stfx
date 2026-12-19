@@ -1,7 +1,5 @@
 # Best descriptions
 
-STFX draws on Moyo Okediji's *Artrithmetic*. This credit stays wherever STFX appears.
-
 Copied verbatim from `LATENT_MAP_MODULE_DESIGN.md` (the STFX latent map module design proposal, a thought experiment), section 14.
 
 ---

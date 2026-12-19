@@ -1,6 +1,4 @@
 """stfx_core: canonical STFX (Seed To Field Expansion) kernel.
-
-Draws on Moyo Okediji's *Artrithmetic*.
 """
 
 from . import kernel

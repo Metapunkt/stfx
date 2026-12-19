@@ -1,7 +1,5 @@
 """Static semantic checker for STFX v0.1 scripts.
 
-STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*.
-
 Validates all static constraints from the v0.1 specification without
 materialising any field: seed dimensions, lexicon signatures and diacritic
 resolution, operator versions, depth bounds, O(R) Ìbejì complement-closure

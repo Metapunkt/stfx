@@ -1,6 +1,4 @@
 """Tests for STFX Mapper seeds, canon conformance, and P1-P6 symmetry invariants.
-
-Draws on Moyo Okediji's *Artrithmetic*.
 """
 
 from __future__ import annotations

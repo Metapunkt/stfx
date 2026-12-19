@@ -1,6 +1,4 @@
 """Cross-package integration tests across stfx_core, stfx_lang, and stfx_mapper.
-
-STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*.
 """
 
 from __future__ import annotations

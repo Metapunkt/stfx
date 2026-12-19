@@ -1,7 +1,5 @@
 """Pluggable 2D projections and unit-square fitting for STFX Mapper.
 
-Draws on Moyo Okediji's *Artrithmetic*.
-
 Status: **[extension]** — STFX itself is binary and square; projections are the
 cartography that maps continuous latent/embedding vectors onto the unit square
 while explicitly reporting geometric loss and oddness.

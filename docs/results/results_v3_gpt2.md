@@ -1,6 +1,6 @@
 # STFX latent map v3 stress test: GPT-2 token embeddings
 
-Run 14 Dec 2026, Europe/Oslo (UTC+1). Spec: v3 scenario (SHA-256 3957f6cbd406dd12…), same checks and exact-equality criteria; X6, X6b and the render are N/A. STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*. All numbers are read from run_1/results.json in each source folder; run_2 is the independent repeat for X5.
+Run 14 Dec 2026, Europe/Oslo (UTC+1). Spec: v3 scenario (SHA-256 3957f6cbd406dd12…), same checks and exact-equality criteria; X6, X6b and the render are N/A. All numbers are read from run_1/results.json in each source folder; run_2 is the independent repeat for X5.
 
 **Source.** GPT-2 small wte (openai-community/gpt2, model.safetensors, MIT): 50,257 tokens × 768. Split by alternating token ID (fitA trained on even IDs, fitB on odd IDs). PCA uncentred, top two components, so z and −z stay opposites. Gaussian control: 50,257 × 768 N(0, I) points (PCA on the first half). Same six seeds (A, B, V2, V3, G3, G3C) and depths d0–d2 (4×4, 16×16, 64×64) as v3. Only the data loading differs from run_v3.py (run_v3_stress.py is otherwise identical; the v3 module is unchanged).
 

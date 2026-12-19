@@ -1,6 +1,4 @@
 """Tests for STFX Mapper write path (X6, X6b, resampling, region_mask, channels).
-
-Draws on Moyo Okediji's *Artrithmetic*.
 """
 
 from __future__ import annotations
