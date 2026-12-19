@@ -9,10 +9,11 @@ against the parsed Script AST.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import hashlib
 import json
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from .ast import Script
 from .errors import StfxLogError
@@ -357,3 +358,70 @@ def verify_log(
         prev_id = entry_id if isinstance(entry_id, str) else None
 
     return errors
+
+
+def _default_timestamp() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def build_genesis_entry(
+    source_text: str,
+    *,
+    file: str,
+    by: Dict[str, Any],
+    at: Optional[str] = None,
+    stfx_log: str = "0.1",
+    lineage: str = "main",
+) -> Dict[str, Any]:
+    """Build a verifiable seq=0 genesis entry for a .stfxl log."""
+    entry: Dict[str, Any] = {
+        "stfx_log": stfx_log,
+        "seq": 0,
+        "op": "genesis",
+        "lineage": lineage,
+        "at": at if at is not None else _default_timestamp(),
+        "by": dict(by),
+        "decl": {
+            "file": file,
+            "source": fingerprint_source(source_text),
+        },
+    }
+    entry["id"] = compute_entry_id(entry)
+    return entry
+
+
+def build_close_entry(
+    prev_entry: Dict[str, Any],
+    *,
+    choice: Dict[str, Any],
+    by: Dict[str, Any],
+    at: Optional[str] = None,
+    why: Optional[str] = None,
+    stfx_log: str = "0.1",
+) -> Dict[str, Any]:
+    """Build a verifiable 'close' entry chained to prev_entry."""
+    prev_seq = prev_entry.get("seq")
+    prev_id = prev_entry.get("id")
+    if not isinstance(prev_seq, int) or not _is_valid_hash(prev_id):
+        raise StfxLogError("Previous log entry must have an integer 'seq' and valid sha256 'id'.")
+    entry: Dict[str, Any] = {
+        "stfx_log": stfx_log,
+        "seq": prev_seq + 1,
+        "op": "close",
+        "prev": prev_id,
+        "at": at if at is not None else _default_timestamp(),
+        "by": dict(by),
+        "choice": dict(choice),
+    }
+    if why is not None:
+        entry["why"] = why
+    entry["id"] = compute_entry_id(entry)
+    return entry
+
+
+def format_log(entries: Sequence[Dict[str, Any]]) -> str:
+    """Serialise log entries as canonical sorted-key JSON Lines with trailing newline."""
+    if not entries:
+        return ""
+    lines = [canonical_json(entry).decode("utf-8") for entry in entries]
+    return "\n".join(lines) + "\n"
