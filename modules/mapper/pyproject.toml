@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stfx-mapper"
+version = "0.1.0"
+description = "STFX Mapper (read-path frame and write-path filter) for STFX (Seed To Field Expansion) — draws on Moyo Okediji's Artrithmetic."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy", "stfx-core>=0.1.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=7.0"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["stfx_mapper*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
