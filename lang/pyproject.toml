@@ -7,6 +7,7 @@ name = "stfx-lang"
 version = "0.1.0"
 description = "Reference parser, static validator, interpreter, .stfxl log emitter/verifier, and CLI for STFX (Seed To Field Expansion), drawing on Moyo Okediji's Artrithmetic."
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.9"
 dependencies = ["numpy", "stfx-core>=0.1.0"]
 

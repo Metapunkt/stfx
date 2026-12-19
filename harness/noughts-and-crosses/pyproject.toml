@@ -1,9 +1,0 @@
-[project]
-name = "stfx-harness-noc"
-version = "0.1.0"
-description = "STFX - Seed To Field Expansion: declared rules, field, closure and audited trace (noughts-and-crosses reference)"
-requires-python = ">=3.9"
-dependencies = []
-
-[project.optional-dependencies]
-test = ["pytest"]

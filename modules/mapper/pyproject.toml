@@ -7,6 +7,7 @@ name = "stfx-mapper"
 version = "0.1.0"
 description = "STFX Mapper (read-path frame and write-path filter) for STFX (Seed To Field Expansion) — draws on Moyo Okediji's Artrithmetic."
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.9"
 dependencies = ["numpy", "stfx-core>=0.1.0"]
 
