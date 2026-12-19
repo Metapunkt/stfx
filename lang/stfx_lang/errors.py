@@ -1,4 +1,4 @@
-"""Diagnostic exception hierarchy for STFX parsing, validation, and log verification.
+"""Diagnostic exception hierarchy for STFX parsing, validation, interpretation, and log verification.
 
 STFX (Seed To Field Expansion) draws on Moyo Okediji's *Artrithmetic*.
 """
@@ -9,7 +9,7 @@ from typing import Optional
 
 
 class StfxError(Exception):
-    """Base error for all STFX language front-end diagnostics."""
+    """Base error for all STFX language diagnostics."""
 
     def __init__(
         self,
@@ -49,6 +49,10 @@ class StfxParseError(StfxError):
 
 class StfxValidationError(StfxError):
     """Raised when a parsed STFX script violates static semantic constraints."""
+
+
+class StfxRuntimeError(StfxError):
+    """Raised when executing an STFX script fails at runtime (e.g. excluded closure or missing twin)."""
 
 
 class StfxLogError(StfxError):

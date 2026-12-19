@@ -110,7 +110,7 @@ def _evaluate_row_test(
     raise TypeError(f"Unsupported RowTest node: {type(test).__name__}")
 
 
-def check_script(script: Script) -> List[StfxValidationError]:
+def check_script(script: Script, *, check_exclusions: bool = True) -> List[StfxValidationError]:
     """Run all static semantic checks on a parsed Script and return all errors."""
     errors: List[StfxValidationError] = []
     fn = script.filename
@@ -489,7 +489,7 @@ def check_script(script: Script) -> List[StfxValidationError]:
                 )
                 continue
             digits = _resolve_row_addr_items(target.address, field_info, close.name, target.span)
-            if digits is not None:
+            if digits is not None and check_exclusions:
                 for rname, rtest in rules_by_field.get(target.field, []):
                     if _evaluate_row_test(rtest, digits, field_info.seed, loaded_lexicons):
                         add_err(

@@ -5,10 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "stfx-lang"
 version = "0.1.0"
-description = "Reference parser, AST, static validator, and .stfxl log verifier for STFX (Seed To Field Expansion), drawing on Moyo Okediji's Artrithmetic."
+description = "Reference parser, static validator, interpreter, .stfxl log emitter/verifier, and CLI for STFX (Seed To Field Expansion), drawing on Moyo Okediji's Artrithmetic."
 readme = "README.md"
 requires-python = ">=3.9"
-dependencies = []
+dependencies = ["numpy", "stfx-core>=0.1.0"]
+
+[project.scripts]
+stfx = "stfx_lang.cli:main"
 
 [project.optional-dependencies]
 test = ["pytest>=7.0"]
