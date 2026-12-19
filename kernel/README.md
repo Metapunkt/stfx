@@ -11,7 +11,7 @@ Nothing is added here without @arigbs's approval (see `docs/REVIEW_POLICY.md`).
 
 ## Package: `stfx-core`
 
-The root `pyproject.toml` exposes this folder as the Python package `stfx_core` (licence not yet chosen).
+The root `pyproject.toml` exposes this folder as the Python package `stfx_core` (MIT licence).
 
 ```bash
 python3 -m pip install -e ".[test]"

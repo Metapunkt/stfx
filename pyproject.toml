@@ -7,6 +7,7 @@ name = "stfx-core"
 version = "0.1.0"
 description = "STFX (Seed To Field Expansion) canonical kernel — draws on Moyo Okediji's Artrithmetic"
 readme = "kernel/README.md"
+license = { text = "MIT" }
 requires-python = ">=3.9"
 dependencies = ["numpy"]
 

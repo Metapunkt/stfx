@@ -2,7 +2,8 @@
 
 This repository is the canonical source of STFX. STFX was called **Artrhythmetic** until it was renamed in November 2026.
 
-**Credit.** STFX draws on **Moyo Okediji's *Artrithmetic***. 
+**Credit.** STFX draws on **Moyo Okediji's *Artrithmetic***.
+
 ## Canon
 
 The specification is the accompanying white paper to the Forward Remembrance thesis, **Appendix E**, with **E-A, E-B and E-C**: XNOR-Kronecker expansion with Ìbejì pairing.
@@ -12,37 +13,65 @@ The specification is the accompanying white paper to the Forward Remembrance the
 
 ## Three layers
 
-1. **Notation and operator spec.** This defines what a script means.
-2. **Reference compiler/interpreter.** This turns a script into kernel calls.
-3. **Kernel.** This is the reference engine, the expansion that every module uses.
+1. **Notation and operator spec.** `docs/spec/STFX_GRAMMAR.md` defines the v0.1 `.stfx` script grammar and `.stfxl` log format; `docs/spec/whitepaper_section3_canon_revision.md` holds the canon-aligned §3.1–3.3 rewrite.
+2. **Reference compiler/interpreter.** `lang/` (`stfx-lang`) parses, statically checks, and executes `.stfx` scripts via `stfx_core`'s `O(k)` addressing, emits and verifies `.stfxl` hash-chained logs, and provides the `stfx` CLI.
+3. **Kernel.** `kernel/` (`stfx-core`) is the reference engine, the expansion that every module imports and never reimplements.
 
 ## Scripts and logs
 
-- **Scripts.** A `.stfx` script is a standalone artwork. It declares a seed, its rules and its fixed closure choices. Scripts use the single `.stfx` extension, with no double extensions.
-- **Logs.** Each run writes an append-only log alongside the script. The log is in JSON Lines (`.jsonl`) and its first entry fingerprints the script. A dedicated `.stfxl` format will be added only if a special need arises.
-- **Settings.** Polarity (the original field or its mirror) and direction (outward expansion) are independent settings.
+- **Scripts.** A `.stfx` script is a standalone artwork. It declares a seed, its rules, and its fixed closure choices. Scripts use the single `.stfx` extension, with no double extensions.
+- **Logs.** Each run writes an append-only log alongside the script with extension `.stfxl` (`<stem>.stfxl`), formatted as JSON Lines. Its genesis entry fingerprints the LF-normalised UTF-8 script source (SHA-256), and every subsequent entry hash-chains to the previous entry.
+- **Settings.** Polarity (per-field `mirror F`) and direction (`direction outward`, optional default) are independent settings.
 
 ## Layout
 
 ```
-kernel/           the kernel (reference engine)
+kernel/           stfx-core: canonical kernel (0/1 + ±1 view, O(k) base-4 addressing)
+lang/             stfx-lang: .stfx parser, static checker, O(k) interpreter, .stfxl verifier, stfx CLI
 modules/
-  mapper/         STFX Mapper (imports the kernel, never reimplements it)
-harness/          noughts-and-crosses test harness (not canon)
-docs/             design docs and spec notes
+  mapper/         stfx-mapper: STFX Mapper read-path frame and write-path filter (imports stfx_core)
+tests/            Appendix E kernel conformance tests and cross-package integration tests
+harness/          noughts-and-crosses test harness (stfx-harness-noc, not canon)
+docs/             design docs, grammar spec (docs/spec/STFX_GRAMMAR.md), cross-check results
 archive/          source material, for reference only (not canon)
 ```
 
 The kernel sits at the top level, and each module has its own folder next to it. The living design doc is `docs/STFX_LANGUAGE_SHAPE.md`.
 
-## Status
+## Quick start
 
-This repository is at an early stage.
+Install all packages into a Python 3.9+ virtual environment:
 
-- **Kernel.** The baseline was copied unchanged from Synesyn's `stfx_core/kernel.py`.
-- **Spec.** The canon-aligned rewrite of white paper §3.1–3.3 is in `docs/spec/` as documentation. The kernel code has not been changed to match it.
-- **Mapper.** The STFX Mapper module has not been started.
-- **Licence.** Not yet chosen.
+```bash
+python3 -m pip install -e . -e lang -e modules/mapper -e harness/noughts-and-crosses
+python3 -m pip install pytest
+```
+
+Run the full test suite and kernel self-test:
+
+```bash
+pytest -v tests
+pytest -v lang/tests
+pytest -v modules/mapper/tests
+pytest -v harness/noughts-and-crosses
+python3 kernel/kernel.py
+```
+
+Use the `stfx` CLI:
+
+```bash
+stfx check path/to/script.stfx
+stfx run path/to/script.stfx --log path/to/script.stfxl
+stfx verify-log path/to/script.stfxl --script path/to/script.stfx
+```
+
+## Status (v0.1.0)
+
+- **Kernel (`stfx-core` 0.1.0).** Packaged with `±1` view, `O(k)` base-4 addressing, and Appendix E conformance tests.
+- **Language & CLI (`stfx-lang` 0.1.0).** Complete v0.1 parser, static validator, `O(k)` reference interpreter, `.stfxl` log emitter/verifier, and `stfx` CLI.
+- **Mapper (`stfx-mapper` 0.1.0).** Read-path frame and write-path filter implemented on top of `stfx-core`.
+- **Spec.** `docs/spec/STFX_GRAMMAR.md` (v0.1) and `docs/spec/whitepaper_section3_canon_revision.md`.
+- **Licence.** MIT (see `LICENSE`).
 
 ## Contributing
 
