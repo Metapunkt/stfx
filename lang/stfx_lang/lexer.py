@@ -1,4 +1,4 @@
-"""Line- and column-aware lexer for STFX v0.1 scripts.
+"""Line- and column-aware lexer for STFX v0.1 / v0.2 scripts.
 """
 
 from __future__ import annotations
@@ -221,7 +221,7 @@ def tokenize(text: str, *, filename: str = "<string>") -> List[Token]:
                     while idx < n and "0" <= line[idx] <= "9":
                         idx += 1
                     right = line[rstart:idx]
-                    if not right or not _is_valid_int_lexeme(left) or not _is_valid_int_lexeme(right):
+                    if not right or not _is_valid_int_lexeme(left):
                         raise StfxLexError(
                             f"Invalid dotted pair or version '{line[start:idx]}'.",
                             line=line_no,
@@ -235,7 +235,10 @@ def tokenize(text: str, *, filename: str = "<string>") -> List[Token]:
                             col=idx + 1,
                             filename=filename,
                         )
-                    tokens.append(Token("DOT_PAIR", f"{left}.{right}", line_no, col))
+                    if _is_valid_int_lexeme(right):
+                        tokens.append(Token("DOT_PAIR", f"{left}.{right}", line_no, col))
+                    else:
+                        tokens.append(Token("FLOAT", f"{left}.{right}", line_no, col))
                     continue
 
                 if len(left) > 1 and left[0] == "0":
@@ -259,6 +262,21 @@ def tokenize(text: str, *, filename: str = "<string>") -> List[Token]:
                 while idx < n and _is_id_cont(line[idx]):
                     idx += 1
                 ident = unicodedata.normalize("NFC", line[start:idx])
+
+                if (
+                    ident == "sha256"
+                    and idx < n
+                    and line[idx] == ":"
+                    and idx + 1 < n
+                    and (line[idx + 1].isalnum() or line[idx + 1] == "_")
+                ):
+                    idx += 1
+                    hstart = idx
+                    while idx < n and (line[idx].isalnum() or line[idx] == "_"):
+                        idx += 1
+                    digest = line[hstart:idx]
+                    tokens.append(Token("SHA256", f"sha256:{digest}", line_no, col))
+                    continue
 
                 if idx < n and line[idx] == "@":
                     idx += 1

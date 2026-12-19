@@ -1,4 +1,4 @@
-"""Command-line interface for STFX v0.1 (check, run, verify-log).
+"""Command-line interface for STFX (check, run, verify-log).
 """
 
 from __future__ import annotations
@@ -69,6 +69,34 @@ def _format_human_result(result: ExecutionResult) -> str:
         for r in result.renders:
             pal = ", ".join(f"{k}->{v}" for k, v in sorted(r.palette.items()))
             lines.append(f"  {r.target} as {r.medium}: {pal}")
+
+    if result.masks:
+        lines.append("")
+        lines.append("Masks:")
+        for name, m in result.masks.items():
+            lines.append(
+                f"  {name}: field={m.field_name} size={m.target_size} "
+                f"resample={m.resample} sha={m.output_sha256[:19]}..."
+            )
+
+    if result.applies:
+        lines.append("")
+        lines.append("Applies:")
+        for a in result.applies:
+            lines.append(
+                f"  {a.mask_name} -> {a.latent_name} (mode={a.mode}): "
+                f"var {a.var_before:.4f} -> {a.var_after:.4f} sha={a.output_sha256[:19]}..."
+            )
+
+    if result.reads:
+        lines.append("")
+        lines.append("Reads:")
+        for rd in result.reads:
+            lines.append(
+                f"  {rd.latent_name} at depth {rd.depth}: "
+                f"samples={rd.n_samples} occupied={rd.occupied_cells}/{rd.total_cells} "
+                f"max={rd.max_occupancy}"
+            )
 
     return "\n".join(lines)
 
@@ -152,7 +180,7 @@ def _cmd_verify_log(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="stfx",
-        description="STFX (Seed To Field Expansion) v0.1 CLI.",
+        description="STFX (Seed To Field Expansion) CLI.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

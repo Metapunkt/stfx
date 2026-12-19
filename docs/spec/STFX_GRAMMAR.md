@@ -178,7 +178,9 @@ Genesis    ::= "{" Head '"decl":' Decl "," '"id":' Hash "," ( '"lineage":' JStri
                    '"op":"genesis"' "," '"seq":0' "," '"stfx_log":' JString "}"           /* no "prev" */
 Branch     ::= "{" Head '"decl":' Decl "," '"from":' Hash "," '"id":' Hash ","
                    '"op":"branch"' "," '"seq":0' "," '"stfx_log":' JString "}"            /* [proposal] shape */
-Decl       ::= "{" '"file":' JString "," ( '"meaning":' Hash "," )? '"source":' Hash "}"   /* meaning reserved */
+Decl       ::= "{" '"file":' JString "," ( '"meaning":' Hash "," )? ( '"modules":' ModuleList "," )? '"source":' Hash "}"   /* meaning reserved; modules v0.2 only */
+ModuleList ::= "[" ModuleRef ("," ModuleRef)* "]"
+ModuleRef  ::= "{" '"name":' JString ( "," '"package_version":' JString )? "," '"version":' Int "}"
 
 Close      ::= "{" Head '"choice":' Choice "," '"id":' Hash "," '"op":"close"' "," '"prev":' Hash ","
                    '"seq":' Int "," '"stfx_log":' JString ( "," '"why":' JString )? "}"
@@ -191,7 +193,10 @@ Checkpoint ::= "{" Head '"covers_through":' Hash "," '"engine":' JString "," '"i
                    '"stfx_log":' JString "}"                                               /* advisory */
 Annotate   ::= "{" Head '"id":' Hash "," '"note":' JString "," '"op":"annotate"' "," '"prev":' Hash ","
                    '"seq":' Int "," '"stfx_log":' JString "}"                              /* [proposal] payload */
-Realise    ::= /* [open] named in the sources, fields unspecified */
+Realise    ::= "{" Head '"id":' Hash "," '"input_sha256":' Hash "," '"map_trace_sha256":' Hash ","
+                   '"module":' JString "," '"op":"realise"' "," '"operation":' JString ","
+                   ( '"output_sha256":' Hash "," )? '"params":' JObject "," '"prev":' Hash ","
+                   '"seq":' Int "," '"stfx_log":' JString "}"                              /* v0.2 mapper ops; never raw tensors */
 
 By         ::= PersonBy | ModelBy | ExternalBy
 PersonBy   ::= "{" '"kind":"person"' "," '"name":' JString ( "," '"person_id":' JString )? "}"
@@ -283,9 +288,41 @@ Direction is omitted (default `outward`). Diacritic labels in the seed and ASCII
 
 ---
 
-## Appendix A. Mapper (not core v0.1)
+## Appendix A. Mapper module extension (`stfx 0.2`, `use module mapper@1`)
 
-STFX Mapper is a separate module beside Tessera and memory, not part of the core `.stfx` v0.1 grammar **[settled 19 Dec]**. Its `mask`, `select` and `filter` statements were removed from this draft. Any future optional `use module mapper@1` extension will reference external latent tensors by path or URI plus a SHA-256 hash, so a script never embeds latent data and stays verifiable.
+STFX Mapper remains a separate optional module beside core `.stfx` v0.1 **[settled 19 Dec]**. Scripts with header `stfx 0.1` reject `use module` and mapper statements. Scripts with header `stfx 0.2` may opt into `use module mapper@1` alongside `use lexicon`; `stfx-lang` keeps its lexer, parser, AST, validator, and v0.1 interpreter free of any dependency on `stfx_mapper`, importing `stfx_mapper` lazily only when executing a script that declares `use module mapper@1`.
+
+### A.1 Grammar (`stfx 0.2`)
+
+```ebnf
+Use         ::= "use" ( "lexicon" | "module" ) VersionedRef NL
+Sha256Hash  ::= "sha256:" [0-9a-fA-F]{64}
+Float       ::= Int "." [0-9]+ | Int
+
+MapperStmt  ::= LatentDecl | MaskDecl | ApplyDecl | ReadDecl
+LatentDecl  ::= "latent" Ident "=" String Sha256Hash NL
+MaskDecl    ::= "mask" Ident "=" "mask_from_field" Ident
+                ( "size" Int )? ( "resample" ResampleMode )? NL
+ResampleMode ::= "exact" | "block_repeat" | "pool_sign"
+ApplyDecl   ::= "apply" Ident "to" Ident ( "with" Ident )? "mode" ApplyMode
+                ( "strength" Float )? ( "out" String )? NL
+ApplyMode   ::= "flip" | "blend" | "gate"
+ReadDecl    ::= "read" Ident "at" "depth" Int ( "base" Int )? NL
+```
+
+Mapper statements appear in the optional mapper section after `render` (declare-before-use).
+
+### A.2 Semantics & SHA-256 fail-hard rule
+
+1. **Module guard:** Any `latent`, `mask`, `apply`, or `read` statement requires `use module mapper@1`.
+2. **External reference & fail-hard integrity:** `latent` references an external `.npy` tensor by filesystem path or `file://` URI together with a required 64-hex-digit `sha256:` digest. Before loading any array, the interpreter hashes the raw file bytes and **fails hard** on a missing file or SHA-256 mismatch (never warn-and-continue). Scripts never embed tensor data.
+3. **Fixed verbs:**
+   - `mask_from_field` delegates to `stfx_mapper.mask_from_field`, negating the mask when the source field has `mirror` polarity.
+   - `apply` delegates to `stfx_mapper.apply_mask` in `flip`, `blend` (energy-preserving `alpha = sqrt(1 - strength)`, `beta = sqrt(strength)`; defaults to antipodal `-latent` when `with <LATENT_B>` is omitted), or `gate` (`fill = strength`, default `0.0`). When `out "<path>"` is provided, the resulting array is saved as `.npy`.
+   - `read` delegates to `stfx_mapper`'s read path (`address_points`, `occupancy`, `signed_reading`, projecting via odd `PCAProjection(center=False)` + `fit_to_square` when input is not already unit-square coordinates).
+4. **Audit logging (`.stfxl`):**
+   - Genesis `decl.modules` records `[{"name": "mapper", "version": 1, "package_version": ...}]` when modules are declared (omitted when unused for v0.1 backward compatibility).
+   - Each `mask`, `apply`, and `read` emits a chained `op: "realise"` entry recording `module`, `operation`, `params`, `input_sha256`, `output_sha256`, and `map_trace_sha256` — never raw tensor values.
 
 ---
 
