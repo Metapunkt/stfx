@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stfx-lang"
+version = "0.1.0"
+description = "Reference parser, AST, static validator, and .stfxl log verifier for STFX (Seed To Field Expansion), drawing on Moyo Okediji's Artrithmetic."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=7.0"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["stfx_lang*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
