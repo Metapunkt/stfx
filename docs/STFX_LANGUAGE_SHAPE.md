@@ -7,7 +7,7 @@ Started 27 Nov 2026 (Europe/Oslo). Last updated 14 Dec 2026 (section 12 and deci
 
 ## 1. Canon and premise
 - Canon is the doctoral white paper: Appendix E, E-A, E-B and E-C (XNOR-Kronecker with Ìbejì pairing).
-- The noughts-and-crosses package (`/workspace/stfx`) is only a test harness, not canon.
+- The noughts-and-crosses package is only a test harness, not canon. It now lives in [Metapunkt/stfx-studies](https://github.com/Metapunkt/stfx-studies).
 - Core statement: "The system operates from a seed, a compact initial state, which expands into a field of possible outcomes based on its declared rules."
 
 ## 2. Verdict so far (27 Nov)

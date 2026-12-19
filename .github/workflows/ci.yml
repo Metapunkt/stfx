@@ -25,7 +25,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install pytest
-          python -m pip install -e . -e lang -e modules/mapper -e harness/noughts-and-crosses
+          python -m pip install -e . -e lang -e modules/mapper
           python -m pip check
 
       - name: Run kernel conformance and cross-package integration tests
@@ -36,9 +36,6 @@ jobs:
 
       - name: Run stfx-mapper tests
         run: pytest -v modules/mapper/tests
-
-      - name: Run noughts-and-crosses harness tests
-        run: pytest -v harness/noughts-and-crosses
 
       - name: Run kernel self-test
         run: python kernel/kernel.py

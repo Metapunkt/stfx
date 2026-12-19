@@ -31,19 +31,20 @@ lang/             stfx-lang: .stfx parser, static checker, O(k) interpreter, .st
 modules/
   mapper/         stfx-mapper: STFX Mapper read-path frame and write-path filter (imports stfx_core)
 tests/            Appendix E kernel conformance tests and cross-package integration tests
-harness/          noughts-and-crosses test harness (stfx-harness-noc, not canon)
 docs/             design docs, grammar spec (docs/spec/STFX_GRAMMAR.md), cross-check results
 archive/          source material, for reference only (not canon)
 ```
 
 The kernel sits at the top level, and each module has its own folder next to it. The living design doc is `docs/STFX_LANGUAGE_SHAPE.md`.
 
+Non-canonical toy implementations and studies, such as the noughts-and-crosses test harness, live in the companion repo [Metapunkt/stfx-studies](https://github.com/Metapunkt/stfx-studies).
+
 ## Quick start
 
 Install all packages into a Python 3.9+ virtual environment:
 
 ```bash
-python3 -m pip install -e . -e lang -e modules/mapper -e harness/noughts-and-crosses
+python3 -m pip install -e . -e lang -e modules/mapper
 python3 -m pip install pytest
 ```
 
@@ -53,7 +54,6 @@ Run the full test suite and kernel self-test:
 pytest -v tests
 pytest -v lang/tests
 pytest -v modules/mapper/tests
-pytest -v harness/noughts-and-crosses
 python3 kernel/kernel.py
 ```
 
